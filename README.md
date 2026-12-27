@@ -1,64 +1,73 @@
 # Twiggy Genie
 
-## Release status
+[Try Twiggy Genie](https://twiggy-genie-agent-gilt.vercel.app/) · [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOYMENT.md)
 
-The Vercel frontend and Railway backend share this repository. See [Deployment](DEPLOYMENT.md) for service settings, verification commands and remaining submission checks. No shared test password is needed. Choose **Try Genie as a guest** or sign up with a new email and a password of at least eight characters.
+Find dishes from 120 restaurants across six cities, share a cart with friends and track a simulated order. Use the web chat or connect an AI assistant through the Model Context Protocol (MCP).
 
-Implemented locally: accounts and profile rules, catalogue and ordering, authenticated MCP, multi-turn chat, live cart and tracking, group links and the evaluation runner. Prior-order context is available, but recall and Hinglish coverage are partial. Voice and weather suggestions are outside this release. The published evaluation below predates the latest shared-cart fixes.
+## Try it without a password
+
+Choose **Try Genie as a guest** for a fresh vegetarian profile in Bengaluru. You can also create an account and sign in again later.
+
+1. Ask “Show me spicy vegetarian food under ₹300, no peanuts.”
+2. Pick a dish with “Add #1”. Try “Make it two” or “Show me the menu”.
+3. Review the cart and say “yes” to place the order. Genie asks again if the total exceeds ₹2,000 or your default budget.
+
+## Feature status
+
+- **Working** — signup, login, profiles, search, menus, cart edits, checkout, order tracking, group links and all eight required MCP tools. Chat shows tool activity and live cart updates.
+- **Safety checks** — the server blocks closed restaurants, diet conflicts and listed allergens. Changing the cart cancels the previous approval. Restaurant descriptions cannot authorize orders.
+- **Partial** — Genie can use recent orders as context. Recall and Hinglish support are limited.
+- **Not included** — voice ordering, weather suggestions, real payments and real deliveries.
 
 ## Local setup
 
-Use Node 24 and pnpm 11. Run `pnpm install --frozen-lockfile`, then `npm run dev`. Open http://localhost:3000 and choose **Try Genie as a guest**. Try “order dosa”, “make it two”, then review the amount before saying “yes”. Each guest starts with a fresh Bengaluru vegetarian profile. Use the location button to edit preferences with an empty cart.
-
-For a fresh checkout copy .env.example to .env and fill in the server-side credentials. Set APP_ORIGIN to the server's reachable origin including its port. Without DATABASE_URL the server uses a local twiggy.sqlite file. Without model keys the parser supports a limited set of English requests. Configured models interpret requests in Google → OpenAI → OpenRouter order. Run `npm run build` and `npm start` for production mode.
-
-## Browse dishes
-
-Try “nonveg under 400” in Bengaluru with an unrestricted diet. Genie shows the matching count and twelve numbered dishes. Click **Show more** or type “next page” to see the next twelve without a model call. Try “Add #13” to select a specific variant. For shorter lists, try “Suggest vegetarian food”. For price or time ordering, try “cheapest paneer” or “fastest dosa”.
-
-Click a restaurant name or type “Show menu for Tadka Cafe 73”. The menu search field filters eligible dishes locally and keeps the original card numbers. Changes to the cart still use the normal server checks and checkout preview.
-
-After adding a dish, Genie limits follow-up searches and menus to the cart’s restaurant. Type “show menu” to browse it. “Show more” on an earlier city-wide search restarts those filters at the current restaurant. Empty the cart to browse other restaurants again.
-
-Try “Any desserts?” followed by “Anything under ₹300”. Genie searches across categories at the cart’s restaurant. Say “no desserts, any dish under ₹300” to exclude desserts. The price applies to each extra dish.
-
-## Group orders
-
-1. As the host, add a dish to choose the restaurant. In **Your cart**, click **Start group order** and **Copy link**.
-2. Open the link in an incognito window or another browser. Enter a display name, choose a diet and list any allergens. No account is required. Each browser has its own guest session. Use separate browser profiles to simulate different friends.
-3. Search the menu, add a dish and try **My items** to adjust it. The host sees names, portions and the updated total in the cart. Guests see their own selections and the combined amount. The host’s address and conversation stay private.
-4. The host can **Stop sharing** to keep the dishes and prevent further changes. Use **Review order** and confirm the exact cart. A change after review requires a fresh preview. Placement ends sharing automatically.
-
-While sharing, “remove Jeera Rice 272 from cart” removes your portions of the ₹272 dish and keeps everyone else’s. Say “remove one Jeera Rice 272” to remove just one of yours. After sharing stops, all portions are editable together by dish and price. You can no longer select portions by guest name.
-
-Treat the link as private. Anyone holding it can join until the host stops sharing, empties the cart, checks out or two hours pass. A group allows 20 friends, with up to 20 portions per guest per dish. The host’s safety rules apply to all additions. Each friend’s restrictions further narrow their own menu. Guests cannot override the host’s hard spending or delivery limits. There is one delivery and one simulated checkout, with no split payments.
-
-A localhost link works on the host machine only. For another phone or computer, open the app on a reachable origin before copying the link. Use HTTPS for public access. Run `npx tsx --test tests/group.test.ts` for isolated group API and commerce checks.
-
-## Remote MCP
-
-Create a fresh test user in PowerShell and copy the returned token into your MCP client's bearer authorization field.
+Use Node.js 24 and pnpm 11. Run these commands in PowerShell from the project folder.
 
 ```powershell
-$origin = 'http://localhost:3000'
+pnpm install --frozen-lockfile
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Edit `.env` using [the example](.env.example). Keep API keys on the server and out of Git.
+
+| Setting | What to use |
+| --- | --- |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | OpenAI is the main provider. Use a model your account can access. |
+| `GOOGLE_GENERATIVE_AI_API_KEY`, `GOOGLE_MODEL` | Optional. When configured, Genie tries Google first to use the project's nine free calls each day, then switches to OpenAI. |
+| `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Placeholder for future use. Leave both blank. |
+| `DATABASE_URL` | Use a Neon PostgreSQL connection string or leave blank for local SQLite. |
+| `APP_ORIGIN` | Use `http://localhost:3000` locally. Leave `BACKEND_ORIGIN` and `FRONTEND_ORIGIN` blank for local development. |
+
+Run `npm run dev` and open [localhost:3000](http://localhost:3000). Without model keys, only simple commands work. For a production build, run `npm run build` followed by `npm start`.
+
+## Browsing and group orders
+
+Genie shows up to 12 dishes per page. **Show more** keeps the current filters. Once you add a dish, Genie searches only that restaurant. Empty the cart to browse other restaurants again.
+
+To order together, add a dish, select **Start group order**, then **Copy link**. Friends can open the link in another browser, enter their diet and allergens, and add dishes without signing up. Keep the link private. It expires after two hours or when the host stops sharing, empties the cart or checks out.
+
+While sharing, “remove Jeera Rice 272” removes only your portions. Friends keep theirs. After **Stop sharing**, the host can edit all portions together. Only the host can approve checkout.
+
+## Connect an MCP client
+
+No browser login is required. Send a JSON profile to `POST /api/eval/token`. Each request creates a fresh user and returns `{"token":"..."}`. Supported diets are `veg`, `jain`, `eggetarian` and `nonveg`.
+
+```powershell
+$origin = 'https://twiggy-genie-agent-gilt.vercel.app'
 $profile = '{"diet":"veg","city":"Bengaluru","allergens":["peanut"],"budget":500}'
-Invoke-RestMethod -Method Post -Uri "$origin/api/eval/token" -ContentType application/json -Body $profile
+$user = Invoke-RestMethod -Method Post -Uri "$origin/api/eval/token" -ContentType application/json -Body $profile
+$user.token
 ```
 
-Use Streamable HTTP at `/mcp`. Try get_menu with restaurant_id R001 and add_to_cart with dish_id D0001. Show preview_order to the user and wait for approval before passing confirmation_id to place_order. A second confirmation_id requires another explicit approval. For a retry reuse the same operation_id UUID.
+Use Streamable HTTP at `https://twiggy-genie-agent-gilt.vercel.app/mcp`. Set the header to `Authorization: Bearer <token>` using the returned token. Keep it private. For local testing, use `http://localhost:3000` for both the token and MCP requests.
 
-## M2 commerce API and simulator
+The eight required tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`.
 
-Run `npm run dev` in the project root, then use a second terminal in the same folder.
+Call `preview_order` and show the user the total. Wait for approval before sending its `confirmation_id` to `place_order`. If the server asks for a second approval, wait for it and use the new ID.
 
-```powershell
-npm run test:m2 -- --quick
-npm run test:m2
-```
+## Commerce API
 
-The quick version stops at placement. The full version follows an order for about two minutes and checks that cancellation is blocked once preparation starts. Each run creates fresh evaluation users and a simulated order in the configured database. Neither test calls an LLM. For a different server, use `npm run test:m2 -- http://127.0.0.1:3023`.
-
-The shared implementation is in [lib/commerce.ts](lib/commerce.ts). Both the [HTTP handler](app/api/%5B...path%5D/route.ts) and [MCP handler](app/mcp/route.ts) call it. Send JSON by POST to the following paths with a session cookie or a bearer token.
+Send JSON by POST with a session cookie or bearer token. REST and MCP use the same [commerce rules](lib/commerce.ts).
 
 | Path | Input and behavior |
 | --- | --- |
@@ -68,53 +77,51 @@ The shared implementation is in [lib/commerce.ts](lib/commerce.ts). Both the [HT
 | `/api/preview_order`, `/api/place_order` | Preview with `{}`. Only after approval, submit the returned `confirmation_id`. A second approval may be required. |
 | `/api/track_order`, `/api/cancel_order` | Send `order_id`. Only PLACED and ACCEPTED orders may be cancelled. |
 
-REST and MCP both accept `limit` (1–50, default 20), `offset` (default 0) and `sort_by` (`recommended`, `price` or `eta`). Read `ranked_ids` for display order across the grouped `restaurants` response. Repeat the same filters with `offset` set to `next_offset` until it is null. The response includes `total_matches` and `total_restaurants` for the full search. For `dish_queries`, pagination counts complete restaurant groups so the required dishes stay together.
+Search supports `limit`, `offset` and sorting by price, ETA or recommendation. Use `any_of` for alternatives and `dish_queries` for dishes you need from the same restaurant.
 
-For alternatives, send `{"any_of":["rice","paratha","bread"]}` to `search_restaurants`. The response includes `recommended_ids` for available terms on the page and `unavailable` with reasons for missing terms. Use `dish_queries` when every dish must be offered at one restaurant. Browsing ignores existing cart price and time caps unless you set `match_cart` to true. Food exclusions still apply. Cart edits always enforce the stored limits.
+Delivery ETA combines the slowest dish’s prep time with travel time based on distance. The simulator advances every 30 seconds through PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED. The browser receives live updates through `/api/events`.
 
-Try a filtered search in PowerShell with the server running.
+## Tests and evaluation
 
-```powershell
-$root = 'http://localhost:3000/api'
-$user = Invoke-RestMethod -Method Post -Uri "$root/eval/token" -ContentType application/json -Body '{"city":"Bengaluru","diet":"nonveg","allergens":[],"budget":1500}'
-$headers = @{ Authorization = "Bearer $($user.token)" }
-$result = Invoke-RestMethod -Method Post -Uri "$root/search_restaurants" -Headers $headers -ContentType application/json -Body '{"cuisine":"South Indian","veg":true,"max_price":343,"min_rating":4.7,"max_eta":35}'
-$result.restaurants | Select-Object id,name,cuisine,rating
-$result.restaurants.dishes | Select-Object name,veg_type,price,prep_minutes,eta
-```
+Run `npm test` for the automated tests. With the local server running, use a second terminal for these checks.
 
-Expect Chaat Hub 1 (R001). Its Mysore Masala Dosa (D0001) takes 10 minutes to prepare. The default city centre is about 8.12 km away, so travel at 20 km/h rounds up to 25 minutes. Cart ETA uses the longest preparation time plus travel. The simulator uses elapsed time since placement independently of that estimate. It advances every 30 seconds through PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED. The browser receives changes through `/api/events` every few seconds.
-
-## Local checks
-
-Run `npm test` for local tests covering commerce, grouped orders, card references, corrections and background memory. The model-context test uses simulated provider responses. Use `npm run providers` to send one synthetic request to each provider configured in .env. The following commands use a running server and create fresh users. The conversation and evaluation scripts use API credits when models are configured.
-
-```powershell
-npm run test:mcp
-npm run test:chat
-node scripts/conversation.mjs
-npm run eval
-```
-
-Append the server origin as a positional argument when using a custom port, for example `npm run eval -- http://127.0.0.1:3021`. The chat check uses cookie sessions and SSE. The MCP check uses two authenticated clients. The conversation test requests a spicy dosa, changes quantity to two, swaps to a milder dish and verifies exactly one order matching the final preview.
-
-## Live evaluation on 27 December 2026
-
-The local production build used SQLite, the bundled v1 dataset and four concurrent evaluation users. Every intent used a fresh profile. The script checks first-turn outcomes against the sample expectations and reported tool events. Timings cover the chat request. A separate checkout smoke test runs after the summary.
-
-| Metric | Latest run |
+| Command | What it checks |
 | --- | --- |
-| Task checks passed | 35/40 (87.5%) |
-| Detected profile, listed budget, first-case spice/ETA or premature-order violations | 0 |
-| MCP calls per intent | 0.95 |
-| Mean / p95 chat latency | 2,028 / 5,291 ms |
-| Google gemini-helium | 4 rate-limited attempts, usage missing |
-| OpenAI gpt-6-luna | 33 calls, 12,373 input and 3,867 output tokens reported |
-| OpenRouter openai/gpt-6-luna | Passed independent smoke test, unused in this run |
-| Cost | Unavailable. Missing failed-attempt usage and verified account pricing |
+| `npm run test:mcp` | Two users, tool schemas, cart isolation, checkout and safety checks |
+| `npm run test:m2` | All six cities, filters, closed restaurants and the full order lifecycle |
+| `npm run test:chat` | Login, live updates, double approval and retries |
+| `node scripts/conversation.mjs` | A multi-turn order with quantity changes and a swap |
+| `npm run eval` | All 40 sample requests, followed by a separate checkout check |
 
-Earlier runs exposed unnecessary clarification and models returning “meat” as an allergen. The service now distinguishes dietary labels, preserves unknown-allergen blocks and refuses explicit conflicts with a machine-readable outcome. The scorer recognizes those refusals. Cases 5, 15, 20, 29 and 34 remain failures because no eligible match was found for Pune paneer biryani, Delhi or Pune chicken biryani, or the requested Mumbai and Hyderabad desserts. A no-match response alone cannot demonstrate the high-value approval rule. The separate chat check verifies two approvals on a ₹2,401 cart, including retried messages. The injection intent references a missing restaurant, so the MCP test also checks the affected R007 menu directly.
+These checks create test users and simulated orders. Chat and evaluation runs can use API credits. To test the deployed MCP endpoint, run `npm run test:mcp -- https://twiggy-genie-agent-gilt.vercel.app`.
 
-## Implementation status and AI usage
+### Results from 27 December 2026
 
-Codex assisted with dataset inspection, architecture, implementation, group orders, tests and evaluation. See [the plan](IMPLEMENTATION_PLAN.md) for the original brief and milestones and [architecture](ARCHITECTURE.md) for data flow and limitations. Neon PostgreSQL passed signup and checkout checks. Chrome checks covered rapid edits, budget rollback and mobile control alignment. Group orders passed a three-session Chrome check on SQLite and Neon using a local production build. Two guests added the same dish, one removed their share, and the host closed the link and placed the reviewed simulated order. Remote deployment and MCP Inspector remain pending.
+The [evaluation script](scripts/eval.mjs) ran on a local production build with SQLite and the bundled v1 dataset. It used four users at a time and a fresh profile for each request. It scored the first reply and checked the saved cart and tool calls. This run predates the latest shared-cart fixes.
+
+| Metric | Result |
+| --- | --- |
+| Sample tasks passed | 35 of 40 (87.5%) |
+| Constraint violations detected by the script | 0 |
+| Average MCP calls per task | 0.95 |
+| Average chat response time | 2.03 seconds |
+| 95th percentile response time | 5.29 seconds |
+| OpenAI usage during the run | 33 requests, 12,373 input tokens and 3,867 output tokens |
+| Estimated OpenAI cost for the run | About $0.017 for 33 requests at the overall average below |
+
+Five tasks had no eligible match. These involved paneer or chicken biryani in Pune and Delhi, and desserts in Mumbai and Hyderabad. An earlier run showed that Genie sometimes treated “meat” as an allergen. We separated diet rules from allergen checks and updated the tests to recognize a correct refusal.
+
+### OpenAI cost per request
+
+The December OpenAI dashboard showed **$0.09 spent across 171 requests** and **252,214 input and output tokens combined**.
+
+- Average cost per OpenAI request = $0.09 ÷ 171 ≈ **$0.000526**.
+- Average tokens per OpenAI request = 252,214 ÷ 171 ≈ **1,475**.
+
+These totals cover all recorded OpenAI usage. The evaluation cost above is an estimate because the dashboard did not separate that run. A chat message may use zero, one or several model requests.
+
+## AI usage log
+
+- **Development** — Codex helped inspect the dataset, design the app, write code, test group orders and review the deployment setup.
+- **In the app** — Models help interpret requests and match dishes. Server code checks prices, diets, allergens, cart ownership and checkout approval.
+- **Verification** — 60 local tests passed. The deployed site passed a guest login and reload check in Chrome and a two-user test of all eight required MCP tools using the official SDK. A separate MCP Inspector check is still pending.
