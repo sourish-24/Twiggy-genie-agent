@@ -16,5 +16,7 @@ next-env.d.ts
 .DS_Store
 Thumbs.db
 coverage/
+reports/hidden-*.json
+reports/hidden-*.md
 .release-check/
 instructions.md

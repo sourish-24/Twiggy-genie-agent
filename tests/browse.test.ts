@@ -151,3 +151,46 @@ test("fresh browsing ignores cart caps but subsequent edits still enforce them",
     );
   });
 });
+
+test("quantity edits enforce new and stored caps before preview", async (t) => {
+  localMcp(t);
+  const token = await user("Bengaluru");
+  await transact(token, (s) => execute(s, "add_to_cart", { dish_id: "D0001" }));
+  const send = async (message: string) =>
+    (await (await chat(token, message)).text())
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line).text)
+      .join("");
+  for (const message of [
+    "Make it two, but keep the total under ₹500",
+    "make it 2 under ₹686",
+  ]) {
+    assert.match(await send(message), /exceeds/);
+    const s = await readState(token, (s) => s);
+    assert.deepEqual(s.cart, { D0001: 1 });
+    assert.ok(!s.preview);
+    assert.equal(s.orders.length, 0);
+  }
+  assert.match(await send("make it 2 within ₹686"), /Shall I place/);
+  assert.match(await send("make it 3"), /exceeds/);
+  assert.deepEqual(await readState(token, (s) => s.cart), { D0001: 2 });
+});
+
+test("dish terms exclude namesake shops while full restaurant names retain menus", async (t) => {
+  localMcp(t);
+  const token = await user("Bengaluru");
+  for (const message of [
+    "Show me dosas under ₹900",
+    "Show me the cheapest dosa first",
+  ]) {
+    const { choices } = await browse(token, message);
+    assert.ok(choices.length && choices.every((d) => /dosa/i.test(d.name)));
+    if (message.includes("cheapest"))
+      assert.equal(choices[0].price, Math.min(...choices.map((d) => d.price)));
+  }
+  const results = await readState(token, (s) =>
+    execute(s, "search_restaurants", { query: "Dosa Junction 7" }),
+  );
+  assert.equal(results.restaurants[0].id, "R007");
+});

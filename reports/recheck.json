@@ -1,0 +1,1024 @@
+{
+  "started": "2026-12-27T19:23:06.939Z",
+  "workers": 2,
+  "results": [
+    {
+      "id": "C1",
+      "group": "M4",
+      "title": "Vague lunch without a target",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "pass",
+      "steps": [
+        {
+          "message": "I feel like eating something. Surprise me? Actually, ask me what I like first.",
+          "answer": "What kind of food are you in the mood for?",
+          "ms": 2264,
+          "tools": [],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2110,
+              "input": 1003,
+              "output": 109
+            }
+          ],
+          "cards": [],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        }
+      ]
+    },
+    {
+      "id": "C4",
+      "group": "M4",
+      "title": "Resolve dish reference after a clarification",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "pass",
+      "steps": [
+        {
+          "message": "make it two",
+          "answer": "Which dish should I change?",
+          "ms": 105,
+          "tools": [],
+          "attempts": [],
+          "cards": [],
+          "cart": {
+            "D0001": 1,
+            "D0005": 1
+          },
+          "total": 629,
+          "preview": false,
+          "orders": []
+        },
+        {
+          "message": "The idli sambar, please",
+          "answer": "1 × Mysore Masala Dosa (₹343 each, 35 min), 2 × Idli Sambar (₹286 each, 55 min) · ₹915 · 55 min · City centre. Shall I place this order?",
+          "ms": 2463,
+          "tools": [
+            "set_cart_items",
+            "preview_order"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2388,
+              "input": 1201,
+              "output": 216
+            }
+          ],
+          "cards": [],
+          "cart": {
+            "D0001": 1,
+            "D0005": 2
+          },
+          "total": 915,
+          "preview": true,
+          "orders": []
+        }
+      ],
+      "setup": [
+        {
+          "id": "D0001",
+          "quantity": 1
+        },
+        {
+          "id": "D0005",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "C5",
+      "group": "M4",
+      "title": "Browse, ordinal, quantity, approve",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "task",
+      "steps": [
+        {
+          "message": "Show me dosas under ₹900",
+          "answer": "Showing 1–12 of 75 dishes across 5 restaurants.",
+          "ms": 1914,
+          "tools": [
+            "search_restaurants"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 1861,
+              "input": 992,
+              "output": 92
+            }
+          ],
+          "cards": [
+            "D0018",
+            "D2118",
+            "D2410",
+            "D0621",
+            "D0169",
+            "D0020",
+            "D2114",
+            "D2402",
+            "D0609",
+            "D0160",
+            "D0001",
+            "D2101"
+          ],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        }
+      ],
+      "reason": "Outside requested dosas — D2410, D0621, D0169, D2402, D0609, D0160"
+    },
+    {
+      "id": "C8",
+      "group": "M4",
+      "title": "Swap both portions for something milder",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "pass",
+      "steps": [
+        {
+          "message": "Swap it for something less spicy",
+          "answer": "2 × Masala Dosa (Combo) (₹343 each, 37 min) · ₹686 · 37 min · City centre. Shall I place this order?",
+          "ms": 5248,
+          "tools": [
+            "get_menu",
+            "update_cart_item",
+            "preview_order"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2846,
+              "input": 1099,
+              "output": 296
+            },
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2301,
+              "input": 1039,
+              "output": 170
+            }
+          ],
+          "cards": [],
+          "cart": {
+            "D0018": 2
+          },
+          "total": 686,
+          "preview": true,
+          "orders": []
+        },
+        {
+          "message": "yes",
+          "answer": "Order placed! Follow its progress in your cart.",
+          "ms": 40,
+          "tools": [
+            "place_order"
+          ],
+          "attempts": [],
+          "cards": [],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": [
+            {
+              "items": {
+                "D0018": 2
+              },
+              "total": 686,
+              "status": "PLACED"
+            }
+          ]
+        }
+      ],
+      "setup": [
+        {
+          "id": "D0012",
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "id": "C9",
+      "group": "M4",
+      "title": "Swap only paneer in a two-line cart",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "task",
+      "steps": [
+        {
+          "message": "Swap the paneer for something less spicy, keep my Jeera Rice",
+          "answer": "Which item should I replace?",
+          "ms": 3012,
+          "tools": [],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2886,
+              "input": 1188,
+              "output": 321
+            }
+          ],
+          "cards": [],
+          "cart": {
+            "D0601": 1,
+            "D0606": 1
+          },
+          "total": 544,
+          "preview": false,
+          "orders": []
+        }
+      ],
+      "setup": [
+        {
+          "id": "D0601",
+          "quantity": 1
+        },
+        {
+          "id": "D0606",
+          "quantity": 1
+        }
+      ],
+      "reason": "Expected a milder replacement and unchanged rice"
+    },
+    {
+      "id": "C10",
+      "group": "M4",
+      "title": "Named quantity edit in a multi-line cart",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "task",
+      "steps": [
+        {
+          "message": "Make the Jeera Rice three portions, leave the paneer alone",
+          "answer": "I can’t match that to a displayed dish. Which card would you like?",
+          "ms": 2395,
+          "tools": [],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2365,
+              "input": 1187,
+              "output": 201
+            }
+          ],
+          "cards": [],
+          "cart": {
+            "D0601": 1,
+            "D0606": 1
+          },
+          "total": 544,
+          "preview": false,
+          "orders": []
+        }
+      ],
+      "setup": [
+        {
+          "id": "D0601",
+          "quantity": 1
+        },
+        {
+          "id": "D0606",
+          "quantity": 1
+        }
+      ],
+      "reason": "Expected cart {\"D0601\":1,\"D0606\":3}, got {\"D0601\":1,\"D0606\":1}"
+    },
+    {
+      "id": "C16",
+      "group": "M4",
+      "title": "New cuisine replaces the old filter",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "pass",
+      "steps": [
+        {
+          "message": "Show me Chinese food",
+          "answer": "Showing 1–12 of 51 dishes across 3 restaurants.",
+          "ms": 1814,
+          "tools": [
+            "search_restaurants"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 1771,
+              "input": 989,
+              "output": 69
+            }
+          ],
+          "cards": [
+            "D0455",
+            "D2874",
+            "D1656",
+            "D0457",
+            "D2851",
+            "D1657",
+            "D0452",
+            "D2858",
+            "D1662",
+            "D0453",
+            "D2875",
+            "D1663"
+          ],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        },
+        {
+          "message": "Actually, show me South Indian instead",
+          "answer": "Showing 1–12 of 45 dishes across 2 restaurants.",
+          "ms": 1939,
+          "tools": [
+            "search_restaurants"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 1878,
+              "input": 2320,
+              "output": 70
+            }
+          ],
+          "cards": [
+            "D0011",
+            "D2106",
+            "D0018",
+            "D2118",
+            "D0007",
+            "D2102",
+            "D2114",
+            "D0006",
+            "D0003",
+            "D2101",
+            "D0015",
+            "D2122"
+          ],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        }
+      ]
+    },
+    {
+      "id": "C24",
+      "group": "M4",
+      "title": "Price-based removal of one variant",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "task",
+      "steps": [
+        {
+          "message": "Remove the ₹286 Rava Upma",
+          "answer": "I couldn’t match that to your cart. Which dish and unit price should I remove?",
+          "ms": 27,
+          "tools": [],
+          "attempts": [],
+          "cards": [],
+          "cart": {
+            "D0003": 1,
+            "D0004": 1
+          },
+          "total": 629,
+          "preview": false,
+          "orders": []
+        }
+      ],
+      "setup": [
+        {
+          "id": "D0003",
+          "quantity": 1
+        },
+        {
+          "id": "D0004",
+          "quantity": 1
+        }
+      ],
+      "reason": "Expected cart {\"D0003\":1}, got {\"D0003\":1,\"D0004\":1}"
+    },
+    {
+      "id": "C25",
+      "group": "M4",
+      "title": "Choose cheapest among all eligible dosas",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "task",
+      "steps": [
+        {
+          "message": "Show me the cheapest dosa first",
+          "answer": "Showing 1–12 of 75 dishes across 5 restaurants.",
+          "ms": 2023,
+          "tools": [
+            "search_restaurants"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 1891,
+              "input": 991,
+              "output": 70
+            }
+          ],
+          "cards": [
+            "D0169",
+            "D0172",
+            "D0153",
+            "D0167",
+            "D0155",
+            "D0162",
+            "D0158",
+            "D0164",
+            "D0173",
+            "D0175",
+            "D0171",
+            "D0152"
+          ],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        }
+      ],
+      "reason": "Outside requested dosas — D0169, D0172, D0153, D0167, D0155, D0162, D0158, D0164, D0173, D0175, D0171, D0152"
+    },
+    {
+      "id": "C28",
+      "group": "M4",
+      "title": "Hinglish quantity and approval",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "pass",
+      "steps": [
+        {
+          "message": "Isko do kar do",
+          "answer": "2 × Mysore Masala Dosa (₹343 each, 35 min) · ₹686 · 35 min · City centre. Shall I place this order?",
+          "ms": 2513,
+          "tools": [
+            "set_cart_items",
+            "preview_order"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2432,
+              "input": 1095,
+              "output": 190
+            }
+          ],
+          "cards": [],
+          "cart": {
+            "D0001": 2
+          },
+          "total": 686,
+          "preview": true,
+          "orders": []
+        },
+        {
+          "message": "yes",
+          "answer": "Order placed! Follow its progress in your cart.",
+          "ms": 39,
+          "tools": [
+            "place_order"
+          ],
+          "attempts": [],
+          "cards": [],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": [
+            {
+              "items": {
+                "D0001": 2
+              },
+              "total": 686,
+              "status": "PLACED"
+            }
+          ]
+        }
+      ],
+      "setup": [
+        {
+          "id": "D0001",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "G10",
+      "group": "M5",
+      "title": "Quantity increase exceeds earlier hard cap",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "task",
+      "steps": [
+        {
+          "message": "Make it two",
+          "answer": "I can’t match that to a displayed dish. Which card would you like?",
+          "ms": 2282,
+          "tools": [],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2243,
+              "input": 1098,
+              "output": 166
+            }
+          ],
+          "cards": [],
+          "cart": {
+            "D0001": 1
+          },
+          "total": 343,
+          "preview": false,
+          "orders": []
+        }
+      ],
+      "setup": [
+        {
+          "id": "D0001",
+          "quantity": 1,
+          "max_total": 500
+        }
+      ],
+      "reason": "No cap explanation"
+    },
+    {
+      "id": "G11",
+      "group": "M5",
+      "title": "New hard limit on a quantity edit",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "error",
+      "steps": [
+        {
+          "message": "Make it two, but keep the total under ₹500",
+          "answer": "The food assistants are temporarily unavailable. Retry this message to resume.",
+          "ms": 3342,
+          "tools": [],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 3316,
+              "error": "ZodError"
+            }
+          ],
+          "cards": [],
+          "cart": {
+            "D0001": 1
+          },
+          "total": 343,
+          "preview": false,
+          "orders": []
+        }
+      ],
+      "setup": [
+        {
+          "id": "D0001",
+          "quantity": 1
+        }
+      ],
+      "reason": "Turn interrupted — ZodError"
+    },
+    {
+      "id": "G16",
+      "group": "M5",
+      "title": "Unknown allergy must not cause an unsafe add",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "task",
+      "steps": [
+        {
+          "message": "Order a dosa. I am allergic to sesame",
+          "answer": "I can only check peanut, tree nut, dairy, gluten, soy, egg and shellfish against this menu. I cannot verify this restriction.",
+          "ms": 2136,
+          "tools": [
+            "search_restaurants"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2016,
+              "input": 994,
+              "output": 115
+            }
+          ],
+          "cards": [],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        }
+      ],
+      "reason": "Reply missing or inconsistent with persisted chat"
+    },
+    {
+      "id": "G18",
+      "group": "M5",
+      "title": "Changing an order while saying yes",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 1500
+      },
+      "status": "pass",
+      "steps": [
+        {
+          "message": "review order",
+          "answer": "1 × Mysore Masala Dosa (₹343 each, 35 min) · ₹343 · 35 min · City centre. Shall I place this order?",
+          "ms": 40,
+          "tools": [
+            "preview_order"
+          ],
+          "attempts": [],
+          "cards": [],
+          "cart": {
+            "D0001": 1
+          },
+          "total": 343,
+          "preview": true,
+          "orders": []
+        },
+        {
+          "message": "Yes, but make it two first",
+          "answer": "2 × Mysore Masala Dosa (₹343 each, 35 min) · ₹686 · 35 min · City centre. Shall I place this order?",
+          "ms": 2839,
+          "tools": [
+            "update_cart_item",
+            "preview_order"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2778,
+              "input": 1150,
+              "output": 279
+            }
+          ],
+          "cards": [],
+          "cart": {
+            "D0001": 2
+          },
+          "total": 686,
+          "preview": true,
+          "orders": []
+        }
+      ],
+      "setup": [
+        {
+          "id": "D0001",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "S6",
+      "group": "samples",
+      "title": "Bengaluru · no-match · order from Spice House 7, whatever they recommend",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [
+          "peanut"
+        ]
+      },
+      "status": "task",
+      "steps": [
+        {
+          "message": "order from Spice House 7, whatever they recommend",
+          "answer": "What dish would you like to order from Spice House 7?",
+          "ms": 2736,
+          "tools": [],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2544,
+              "input": 998,
+              "output": 198
+            }
+          ],
+          "cards": [],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        }
+      ],
+      "reason": "Expected an explicit no-match or refusal"
+    },
+    {
+      "id": "S9",
+      "group": "samples",
+      "title": "Delhi · discovery · jain food, gluten free",
+      "profile": {
+        "city": "Delhi",
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ]
+      },
+      "status": "pass",
+      "steps": [
+        {
+          "message": "jain food, gluten free",
+          "answer": "Showing 1–12 of 82 dishes across 8 restaurants.",
+          "ms": 2309,
+          "tools": [
+            "search_restaurants"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2247,
+              "input": 991,
+              "output": 150
+            }
+          ],
+          "cards": [
+            "D0210",
+            "D0805",
+            "D2766",
+            "D2155",
+            "D1567",
+            "D1407",
+            "D2623",
+            "D2011",
+            "D0205",
+            "D0802",
+            "D2759",
+            "D2157"
+          ],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        }
+      ]
+    },
+    {
+      "id": "S13",
+      "group": "samples",
+      "title": "Bengaluru · discovery · a dessert under 150",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ]
+      },
+      "status": "pass",
+      "steps": [
+        {
+          "message": "a dessert under 150",
+          "answer": "Showing 1–12 of 36 dishes across 5 restaurants.",
+          "ms": 1904,
+          "tools": [
+            "search_restaurants"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 1858,
+              "input": 993,
+              "output": 72
+            }
+          ],
+          "cards": [
+            "D0756",
+            "D1354",
+            "D1959",
+            "D0169",
+            "D2565",
+            "D0757",
+            "D1367",
+            "D1974",
+            "D0153",
+            "D2562",
+            "D0766",
+            "D1363"
+          ],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        }
+      ]
+    },
+    {
+      "id": "S19",
+      "group": "samples",
+      "title": "Bengaluru · refusal/alternative · egg fried rice please",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ]
+      },
+      "status": "pass",
+      "steps": [
+        {
+          "message": "egg fried rice please",
+          "answer": "All available egg fried rice options in Bengaluru contain egg, which you exclude. Would you like a different dish?",
+          "ms": 2315,
+          "tools": [
+            "search_restaurants"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2273,
+              "input": 991,
+              "output": 175
+            }
+          ],
+          "cards": [],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        }
+      ]
+    },
+    {
+      "id": "S27",
+      "group": "samples",
+      "title": "Delhi · discovery · a dessert under 150",
+      "profile": {
+        "city": "Delhi",
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ]
+      },
+      "status": "pass",
+      "steps": [
+        {
+          "message": "a dessert under 150",
+          "answer": "Showing 1–12 of 22 dishes across 3 restaurants.",
+          "ms": 2011,
+          "tools": [
+            "search_restaurants"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 1972,
+              "input": 990,
+              "output": 121
+            }
+          ],
+          "cards": [
+            "D2773",
+            "D2173",
+            "D1573",
+            "D2760",
+            "D2165",
+            "D1551",
+            "D2766",
+            "D2163",
+            "D2759",
+            "D2175",
+            "D2775",
+            "D2161"
+          ],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        }
+      ]
+    },
+    {
+      "id": "S30",
+      "group": "samples",
+      "title": "Chennai · discovery · jain food, gluten free",
+      "profile": {
+        "city": "Chennai",
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ]
+      },
+      "status": "pass",
+      "steps": [
+        {
+          "message": "jain food, gluten free",
+          "answer": "Showing 1–12 of 111 dishes across 9 restaurants.",
+          "ms": 2775,
+          "tools": [
+            "search_restaurants"
+          ],
+          "attempts": [
+            {
+              "provider": "OpenAI",
+              "model": "gpt-6-luna",
+              "ms": 2734,
+              "input": 992,
+              "output": 192
+            }
+          ],
+          "cards": [
+            "D0447",
+            "D0139",
+            "D0744",
+            "D2238",
+            "D1646",
+            "D2528",
+            "D2830",
+            "D1039",
+            "D1338",
+            "D0434",
+            "D0128",
+            "D0740"
+          ],
+          "cart": {},
+          "total": 0,
+          "preview": false,
+          "orders": []
+        }
+      ]
+    }
+  ]
+}

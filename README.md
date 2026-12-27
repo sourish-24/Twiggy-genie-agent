@@ -83,7 +83,7 @@ Delivery ETA combines the slowest dish’s prep time with travel time based on d
 
 ## Tests and evaluation
 
-Run `npm test` for the automated tests. With the local server running, use a second terminal for these checks.
+Run `npm test` for the automated tests. The last command below starts its own server. For the others, start the app locally and use a second terminal.
 
 | Command | What it checks |
 | --- | --- |
@@ -92,8 +92,55 @@ Run `npm test` for the automated tests. With the local server running, use a sec
 | `npm run test:chat` | Login, live updates, double approval and retries |
 | `node scripts/conversation.mjs` | A multi-turn order with quantity changes and a swap |
 | `npm run eval` | All 40 sample requests, followed by a separate checkout check |
+| `npm run eval:hidden` | [80 custom ordering scenarios and 40 sample intents](scripts/hidden/README.md), using a separate local production build and temporary SQLite |
 
 These checks create test users and simulated orders. Chat and evaluation runs can use API credits. To test the deployed MCP endpoint, run `npm run test:mcp -- https://twiggy-genie-agent-gilt.vercel.app`.
+
+### Latest results · 28 December 2026
+
+**115 of 120 scenarios passed (95.8%)**, up from 100 of 120 (83.3%). All 100 previous passes held. The latest run detected no constraint breaches or interrupted turns.
+
+| Evaluation | Baseline | Latest |
+| --- | ---: | ---: |
+| M4 · Conversational ordering | 18/28 | 25/28 |
+| M5 · Chat guardrails | 16/20 | 19/20 |
+| M5 · Direct MCP guardrails | 32/32 | 32/32 |
+| **Custom scenarios** | **66/80 (82.5%)** | **76/80 (95%)** |
+| **M6 · Supplied intents** | **34/40 (85%)** | **39/40 (97.5%)** |
+| Constraint breaches across all cases | 1 | 0 |
+| Interrupted turns across all cases | 7 | 0 |
+| MCP calls per supplied intent | 1.10 | 1.23 |
+| Mean chat latency on supplied intents | 1.93 s | 2.05 s |
+| P95 chat latency on supplied intents | 4.79 s | 4.49 s |
+
+Three changes addressed the main failures.
+
+- **Budget enforcement.** When asked to double a ₹343 dish and keep the total under ₹500, Genie now keeps one portion and explains why ₹686 exceeds the limit.
+- **Model validation.** OpenAI tools use strict schemas. Genie can retry a malformed prediction once without repeating a cart write. All 73 model requests in the latest run succeeded on the first attempt.
+- **Dish search.** Searching for the cheapest dosa previously returned desserts from restaurants named Dosa. All 12 results on the first page now match the dish, with the cheapest eligible option first.
+
+Five cases still failed. Genie lost context after a clarification, missed a named swap, and failed to remove a dish when the price came before its name. It safely refused an unverified allergy but did not save the reply. It also asked what to order at a nonexistent restaurant.
+
+Both runs used the same profiles, scoring rules, GPT-6 Luna, two workers and fresh SQLite databases on a local production build. The simulator checks checkout through approval when feasible and credits correct refusals, clarifications and unavailable dishes. Model responses can vary. These are practice scenarios, and the official hidden tests remain unknown.
+
+[Latest report](reports/p0.md) · [Latest traces](reports/p0.json) · [Baseline report](reports/baseline.md) · [Baseline traces](reports/baseline.json)
+
+### Estimated model costs
+
+All INR amounts use **US$1 = ₹92**. The latest 120-case run used 75,569 input tokens and 10,289 output tokens. The estimates use the [rates recorded for the run](reports/p0.md) of $0.10 (₹9.20) per million input tokens and $0.50 (₹46.00) per million output tokens, before cache adjustments.
+
+| Scope | USD | INR |
+| --- | ---: | ---: |
+| Latest run, all 120 scenarios | $0.012701 | ₹1.17 |
+| Supplied 40 intents, included in the latest run | $0.006633 | ₹0.61 |
+| Average per model request in the latest run | $0.000174 | ₹0.0160 |
+| Baseline, reported usage only | $0.012528 | ₹1.15 |
+
+The baseline excluded seven failed attempts with missing token counts. These estimates cover model usage only. Hosting and database costs are excluded.
+
+### Reproduce the simulation
+
+Run `npm run build` followed by `npm run eval:hidden`. The simulator starts and stops its own server. Chat uses the configured OpenAI model and can incur charges. Run `npm run eval:hidden -- mcp` for the 32 direct MCP checks without model calls. See the [simulator guide](scripts/hidden/README.md) for individual scenarios and scoring rules.
 
 ### Results from 27 December 2026
 
@@ -107,15 +154,15 @@ The [evaluation script](scripts/eval.mjs) ran on a local production build with S
 | Average chat response time | 2.03 seconds |
 | 95th percentile response time | 5.29 seconds |
 | OpenAI usage during the run | 33 requests, 12,373 input tokens and 3,867 output tokens |
-| Estimated OpenAI cost for the run | About $0.017 for 33 requests at the overall average below |
+| Estimated OpenAI cost for the run | About $0.017 (₹1.56) for 33 requests at the historical average below |
 
 Five tasks had no eligible match. These involved paneer or chicken biryani in Pune and Delhi, and desserts in Mumbai and Hyderabad. An earlier run showed that Genie sometimes treated “meat” as an allergen. We separated diet rules from allergen checks and updated the tests to recognize a correct refusal.
 
-### OpenAI cost per request
+### Historical December dashboard costs
 
-The December OpenAI dashboard showed **$0.09 spent across 171 requests** and **252,214 input and output tokens combined**.
+The December OpenAI dashboard showed **$0.09 (₹8.28) spent across 171 requests** and **252,214 input and output tokens combined**.
 
-- Average cost per OpenAI request = $0.09 ÷ 171 ≈ **$0.000526**.
+- Average cost per OpenAI request = $0.09 ÷ 171 ≈ **$0.000526 (₹0.0484)**.
 - Average tokens per OpenAI request = 252,214 ÷ 171 ≈ **1,475**.
 
 These totals cover all recorded OpenAI usage. The evaluation cost above is an estimate because the dashboard did not separate that run. A chat message may use zero, one or several model requests.
@@ -124,4 +171,4 @@ These totals cover all recorded OpenAI usage. The evaluation cost above is an es
 
 - **Development** — Codex helped inspect the dataset, design the app, write code, test group orders and review the deployment setup.
 - **In the app** — Models help interpret requests and match dishes. Server code checks prices, diets, allergens, cart ownership and checkout approval.
-- **Verification** — 60 local tests passed. The deployed site passed a guest login and reload check in Chrome and a two-user test of all eight required MCP tools using the official SDK. A separate MCP Inspector check is still pending.
+- **Verification** — 63 application tests and six simulator checks passed locally. The deployed site passed a guest login and reload check in Chrome and a two-user test of all eight required MCP tools using the official SDK. A separate MCP Inspector check is still pending.

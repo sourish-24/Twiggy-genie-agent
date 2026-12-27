@@ -81,6 +81,7 @@ function keywords(text: string, proposed?: string) {
     /\b(?:(?:paneer|chicken|egg|mutton|veg) biryani|[a-z]+ (?:house|hub|junction|darbar|point|cafe) \d+)\b/i,
   )?.[0];
   if (explicit) return explicit;
+  if (/\bdosas?\b/.test(text)) return "dosa";
   const cleaned = proposed
     ?.trim()
     .toLowerCase()
@@ -197,7 +198,11 @@ export async function chat(
         emit({ activity: "Connecting to Twiggy MCP" });
         await client.connect(
           new StreamableHTTPClientTransport(
-            new URL("/mcp", process.env.APP_ORIGIN || "http://127.0.0.1:" + (process.env.PORT || "3000")),
+            new URL(
+              "/mcp",
+              process.env.APP_ORIGIN ||
+                "http://127.0.0.1:" + (process.env.PORT || "3000"),
+            ),
             { requestInit: { headers: { authorization: "Bearer " + token } } },
           ),
         );
@@ -528,8 +533,13 @@ export async function chat(
           return direct;
         }
         const context = modelContext(snapshot, mixed?.add ?? message);
+        // Only skip model interpretation for an unambiguous quantity and optional cap.
+        const quantityCommand = text.match(
+          /^(?:yes,?\s+but\s+)?make it (two|\d{1,3})(?: first)?(?:,?\s+(?:but )?(?:keep (?:the )?total )?(?:under|below|within)\s*₹?\s*\d+(?:,\d+)*)?[.!]?$/,
+        );
         const intent = await turn.step("intent", async () => {
           if (
+            quantityCommand ||
             route.exclusion ||
             route.mixed ||
             browse ||
@@ -625,11 +635,14 @@ export async function chat(
           );
         }
         if (action === "preview") return preview();
-        const quantity =
-          Number(
-            text.match(/\b(\d+)\b(?=\s+(?:paneer|chicken|portions))/)?.[1],
-          ) ||
-          (/\b(two|do servings)\b/.test(text) ? 2 : (intent?.quantity ?? 1));
+        const quantity = quantityCommand
+          ? quantityCommand[1] === "two"
+            ? 2
+            : Number(quantityCommand[1])
+          : Number(
+              text.match(/\b(\d+)\b(?=\s+(?:paneer|chicken|portions))/)?.[1],
+            ) ||
+            (/\b(two|do servings)\b/.test(text) ? 2 : (intent?.quantity ?? 1));
         const correction =
           !alternatives &&
           (!!intent?.correction || /^(?:i said|i meant)\b/.test(text));
@@ -673,29 +686,6 @@ export async function chat(
                   d.name.toLowerCase().split(" (")[0],
                 ].includes(requestedItems[0].query.toLowerCase()),
               )));
-        if (
-          !direct &&
-          !grouped &&
-          (action === "quantity" || /^make it/.test(text))
-        ) {
-          if (items.length !== 1) return "Which dish should I change?";
-          const editArgs = {
-            dish_id: items[0].id,
-            quantity,
-            operation_id: crypto.randomUUID(),
-          };
-          let edited;
-          try {
-            edited = await call("update_cart_item", editArgs);
-          } catch (error) {
-            if ((error as Error).message === "BUDGET_EXCEEDED") {
-              const msg = rememberBudget("update_cart_item", editArgs);
-              if (msg) return msg;
-            }
-            throw error;
-          }
-          return edited.items.length ? preview() : "Your cart is empty.";
-        }
         const requestedDiet = restrictions(intent?.exclude ?? []);
         const exclude = [
           ...new Set([
@@ -754,6 +744,42 @@ export async function chat(
           ) ||
           intent?.max_eta ||
           undefined;
+        if (
+          !direct &&
+          !grouped &&
+          (quantityCommand || action === "quantity" || /^make it/.test(text))
+        ) {
+          if (items.length !== 1) return "Which dish should I change?";
+          if (quantity > 100) return "Please choose up to 100 portions.";
+          if (quantity && max_price != null && max_price < 1)
+            return "No dishes fit that price limit.";
+          if (
+            quantity &&
+            (((requestedDiet.veg || /\b(?:veg|vegetarian|jain)\b/.test(text)) &&
+              items[0].veg_type !== "veg") ||
+              (/\bjain\b/.test(text) && !items[0].jain_friendly))
+          )
+            return "That dish conflicts with the requested diet.";
+          const editArgs = {
+            dish_id: items[0].id,
+            quantity,
+            max_total: max_price,
+            max_eta,
+            exclude,
+            operation_id: crypto.randomUUID(),
+          };
+          let edited;
+          try {
+            edited = await call("update_cart_item", editArgs);
+          } catch (error) {
+            if ((error as Error).message === "BUDGET_EXCEEDED") {
+              const msg = rememberBudget("update_cart_item", editArgs);
+              if (msg) return msg;
+            }
+            throw error;
+          }
+          return edited.items.length ? preview() : "Your cart is empty.";
+        }
         const swap = action === "swap" || /swap|less spicy/.test(text);
         const query = scope.simple
           ? ""

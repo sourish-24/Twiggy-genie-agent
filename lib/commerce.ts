@@ -4,6 +4,7 @@ import dishes from "../twiggy_genie_v1/dishes.json";
 import { centers, type State } from "./store";
 const shops = new Map(restaurants.map(({ description, ...r }) => [r.id, r]));
 const menu = new Map(dishes.map((d) => [d.id, d]));
+const dishNames = dishes.map((d) => d.name.toLowerCase());
 const restaurantNames = [...shops.values()].map(({ id, name }) => ({
   id,
   name,
@@ -359,10 +360,24 @@ export function execute(
         function miss(reason: string, message: string, allergens?: string[]) {
           unavailable.push({ term: label, reason, message, allergens });
         }
+        const singular = term.endsWith("s") ? term.slice(0, -1) : term;
+        const keyword =
+          term &&
+          !dishNames.some((n) => n.includes(term)) &&
+          singular &&
+          dishNames.some((n) => n.includes(singular))
+            ? singular
+            : term;
+        // An ingredient or dish must not match every item sold by a namesake shop.
+        const dishQuery =
+          alternatives || dishNames.some((n) => n.includes(keyword));
         let pool = available.filter((d) => {
           const r = shops.get(d.restaurant_id)!;
-          const fields = alternatives ? [d.name] : [d.name, r.name, r.cuisine];
-          return fields.some((f) => f.toLowerCase().includes(term));
+          if (dishQuery) return d.name.toLowerCase().includes(keyword);
+          return (
+            r.name.toLowerCase().includes(term) ||
+            r.cuisine.toLowerCase().includes(term)
+          );
         });
         if (!pool.length) {
           const location =

@@ -199,3 +199,37 @@ test("order statuses progress and late cancellation fails", async () => {
   }
   await assert.rejects(run(token, "cancel_order", order), /TOO_LATE_TO_CANCEL/);
 });
+
+test("schema errors retry once, report paths only and do not trigger cooldown", async () => {
+  const { z } = await import("zod");
+  const log: Attempt[] = [];
+  const health = new Map<string, number>();
+  let count = 0;
+  const outcome = await withFallback(
+    async () => {
+      if (++count === 1)
+        z.object({ quantity: z.number() }).parse({ quantity: "private text" });
+      return { value: 2, usage: {} };
+    },
+    (e) => log.push(e),
+    chain.slice(0, 1),
+    health,
+  );
+  assert.equal(outcome, 2);
+  assert.deepEqual(log[0].fields, ["quantity"]);
+  assert.equal(JSON.stringify(log).includes("private text"), false);
+  await assert.rejects(
+    withFallback(
+      async () => {
+        z.number().parse(null);
+        return { value: 0, usage: {} };
+      },
+      (e) => log.push(e),
+      chain.slice(0, 1),
+      health,
+    ),
+    /PROVIDERS_UNAVAILABLE/,
+  );
+  assert.equal(log.length, 4);
+  assert.equal(health.size, 0);
+});

@@ -12,7 +12,8 @@
     "test:mcp": "node scripts/mcp-check.mjs",
     "test:m2": "node scripts/commerce-check.mjs",
     "test:chat": "node scripts/chat-check.mjs",
-    "eval": "node scripts/eval.mjs"
+    "eval": "node scripts/eval.mjs",
+    "eval:hidden": "node scripts/hidden/run.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.149",
