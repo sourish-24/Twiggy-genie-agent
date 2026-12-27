@@ -18,6 +18,7 @@ export function clearChat(s: State) {
   delete s.suggestions;
   delete s.pendingChoice;
   delete s.pendingRemoval;
+  delete s.pendingQuantity;
   delete s.lastAddedId;
   delete s.pendingLimit;
   delete s.activeTurn;
@@ -73,6 +74,10 @@ export async function beginTurn(
         profile: s.profile,
         cart: execute(s, "view_cart", {}),
         pendingRemoval: s.pendingRemoval,
+        pendingQuantity:
+          s.pendingQuantity?.revision === s.revision
+            ? s.pendingQuantity
+            : undefined,
         shares: hostGroup(s)?.members,
         lastAddedId: s.lastAddedId,
         ...conversation(s, message),
@@ -114,6 +119,7 @@ export async function beginTurn(
       pendingChoice?: State["pendingChoice"],
       pendingLimit?: State["pendingLimit"],
       pendingRemoval?: State["pendingRemoval"],
+      pendingQuantity?: State["pendingQuantity"],
     ) {
       return save((s, current) => {
         if (shown && s.preview?.id !== shown) throw Error("CART_CHANGED");
@@ -121,6 +127,7 @@ export async function beginTurn(
         s.pendingChoice = pendingChoice;
         s.pendingLimit = pendingLimit;
         s.pendingRemoval = pendingRemoval;
+        s.pendingQuantity = pendingQuantity;
         const previous =
           s.suggestions ?? Array(s.history.length / 2).fill(null);
         s.conversationId ??= crypto.randomUUID();

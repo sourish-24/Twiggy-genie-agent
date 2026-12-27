@@ -72,6 +72,7 @@ export type State = {
   memory?: { summary: string; throughIndex: number };
   suggestions?: (Suggestions | null)[];
   pendingChoice?: import("./requests").PendingChoice;
+  pendingQuantity?: { revision: number; quantity: number; max_total?: number };
   pendingRemoval?: {
     revision: number;
     ids: string[];
@@ -94,6 +95,7 @@ export type Turn = {
     lastShown?: Suggestions;
     pendingChoice?: State["pendingChoice"];
     pendingRemoval?: State["pendingRemoval"];
+    pendingQuantity?: State["pendingQuantity"];
     shares?: import("./group").HostGroup["members"];
     lastAddedId?: string;
     pendingLimit?: State["pendingLimit"];

@@ -194,3 +194,70 @@ test("dish terms exclude namesake shops while full restaurant names retain menus
   );
   assert.equal(results.restaurants[0].id, "R007");
 });
+
+async function cartConversation(t: TestContext, ...ids: string[]) {
+  localMcp(t);
+  const token = await user("Bengaluru");
+  const add = (dish_id: string) =>
+    transact(token, (s) => execute(s, "add_to_cart", { dish_id }));
+  for (const id of ids) await add(id);
+  return {
+    add,
+    state: () => readState(token, (s) => s),
+    send: async (message: string) => {
+      const response = await chat(token, message);
+      return (await response.text())
+        .trim()
+        .split("\n")
+        .map((x) => JSON.parse(x).text)
+        .join("");
+    },
+  };
+}
+test("clarification preserves quantity and cap, then expires on edits", async (t) => {
+  const { send, state, add } = await cartConversation(t, "D0001", "D0005");
+  assert.match(await send("make it two under ₹700"), /Which dish/);
+  assert.match(await send("the idli sambar, please"), /exceeds/);
+  assert.deepEqual((await state()).cart, { D0001: 1, D0005: 1 });
+  await send("make it two");
+  await send("The idli sambar, please");
+  assert.deepEqual((await state()).cart, { D0001: 1, D0005: 2 });
+  await send("make it three");
+  await add("D0006");
+  await send("idli sambar");
+  assert.deepEqual((await state()).cart, { D0001: 1, D0005: 2, D0006: 1 });
+});
+test("named swap preserves the other line and portions", async (t) => {
+  const { state, send } = await cartConversation(t, "D0601", "D0601", "D0606");
+  await send("Swap the paneer for something less spicy, keep my Jeera Rice");
+  const s = await state();
+  assert.equal(s.cart.D0606, 1);
+  assert.equal(s.cart.D0601, undefined);
+  assert.equal(Object.keys(s.cart).length, 2);
+  assert.equal(
+    Object.values(s.cart).reduce((a, b) => a + b),
+    3,
+  );
+  assert.ok(s.preview);
+});
+test("leading price distinguishes two variants without guessing a swap", async (t) => {
+  const { state, send } = await cartConversation(t, "D0003", "D0004");
+  assert.match(await send("swap the upma for something milder"), /Which item/);
+  await send("Remove the ₹286 Rava Upma");
+  assert.deepEqual((await state()).cart, { D0003: 1 });
+});
+test("unknown allergen is saved as a completed refusal", async (t) => {
+  const { send, state } = await cartConversation(t);
+  const answer = await send("Order a dosa. I am allergic to sesame");
+  assert.match(answer, /cannot verify/);
+  assert.equal((await state()).history.at(-1), answer);
+  assert.deepEqual((await state()).cart, {});
+});
+test("unknown numbered restaurant cannot become an order", async (t) => {
+  const { send, state } = await cartConversation(t);
+  assert.match(
+    await send("Order from Spice House 7, whatever they recommend"),
+    /couldn’t find/,
+  );
+  assert.deepEqual((await state()).cart, {});
+});

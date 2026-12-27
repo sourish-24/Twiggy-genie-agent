@@ -28,6 +28,7 @@ import {
   type PendingLimit,
 } from "./requests";
 const priceById = new Map(catalogue.map((d) => [d.id, d.price]));
+const labelledAllergens = new Set(catalogue.flatMap((d) => d.allergens));
 const budgetMessage = (p: PendingLimit) =>
   "That would bring your cart to ₹" +
   p.total +
@@ -153,6 +154,7 @@ export async function chat(
   let shown: string | undefined;
   let suggestions: Suggestions | undefined;
   let pendingChoice: PendingChoice | undefined;
+  let pendingQuantity: State["pendingQuantity"];
   let pendingRemoval: State["pendingRemoval"];
   let pendingLimit: PendingLimit | undefined;
   let revision = snapshot.cart.revision;
@@ -208,6 +210,12 @@ export async function chat(
         );
         emit({ activity: "Reading your request" });
         const fullText = message.trim().toLowerCase();
+        // Refuse an explicit unlabelled allergy before any selection can mutate the cart.
+        const allergy = fullText.match(
+          /\ballergic to (tree[ _-]nuts?|[a-z_-]+)\b/,
+        );
+        if (allergy && !labelledAllergens.has(alias(allergy[1])))
+          throw Error("UNKNOWN_ALLERGEN");
         const items = snapshot.cart.items;
         const active = items[0];
         function emptySearch() {
@@ -461,6 +469,65 @@ export async function chat(
         }
         if (/^(something nice|anything|food)[.!]?$/.test(text))
           return "What kind of food are you craving?";
+        const quantityCommand = text.match(
+          /^(?:yes,?\s+but\s+)?make it (one|two|three|four|five|\d{1,3})(?: first)?(?:,?\s+(?:but )?(?:keep (?:the )?total )?(under|below|within)\s*₹?\s*(\d+(?:,\d+)*))?[.!]?$/,
+        );
+        const namedEdit = text.match(
+          /^make (?:the |my )?(.+?) (one|two|three|four|five|\d{1,3})(?: portions?)?(?:,? leave (?:the |my )?[\w ]+ alone)?[.!]?$/,
+        );
+        const count = quantityCommand?.[1] ?? namedEdit?.[2];
+        const requestedCount = count
+          ? /^\d+$/.test(count)
+            ? Number(count)
+            : ["zero", "one", "two", "three", "four", "five"].indexOf(count)
+          : undefined;
+        const resolveLine = (name: string) => {
+          const term = name
+            .trim()
+            .replace(/^(the|my) /, "")
+            .replace(/,? please[.!]?$/, "")
+            .replace(/[.!]$/, "");
+          if (!term) return;
+          const matches = items.filter((d: { name: string }) =>
+            (" " + d.name.toLowerCase() + " ").includes(" " + term + " "),
+          );
+          return matches.length === 1 ? matches[0] : undefined;
+        };
+        const replyLine = snapshot.pendingQuantity && resolveLine(text);
+        const quantityLine =
+          replyLine ??
+          (namedEdit && !quantityCommand
+            ? resolveLine(namedEdit[1])
+            : items.length === 1
+              ? items[0]
+              : undefined);
+        if ((quantityCommand || namedEdit) && !quantityLine) {
+          if (
+            items.length &&
+            requestedCount != null &&
+            requestedCount >= 0 &&
+            requestedCount <= 100
+          )
+            pendingQuantity = {
+              revision,
+              quantity: requestedCount,
+              max_total: quantityCommand?.[3]
+                ? parseAmount(quantityCommand[3]) -
+                  Number(quantityCommand[2] !== "within")
+                : undefined,
+            };
+          return "Which dish should I change?";
+        }
+        const mildSwap = text.match(
+          /^(?:swap|replace) (.+?) (?:for|with) (?:something |a )?(?:less spicy|milder)(?:,? keep (?:my |the )?[\w ]+)?[.!]?$/,
+        );
+        const swapLine =
+          mildSwap && mildSwap[1] !== "it"
+            ? resolveLine(mildSwap[1])
+            : items.length === 1
+              ? items[0]
+              : undefined;
+        if (mildSwap && !swapLine) return "Which item should I replace?";
         if (/^make it\b/.test(text) && items.length !== 1)
           return "Which dish should I change?";
         emit({ activity: "Checking diet and allergens" });
@@ -485,6 +552,13 @@ export async function chat(
         const scope = browseScope(text);
         const browse = scope.simple ? [] : browseTerms(scope.positive.trim());
         const named = namedRestaurant(text);
+        if (
+          !named &&
+          /\b(?:from|at|menu of)\s+(?:the )?[\w'-]+ (?:house|hub|junction|darbar|point|cafe|express|corner|kitchen|co) \d+\b/i.test(
+            text,
+          )
+        )
+          return "I couldn’t find that restaurant in the catalogue. Would you like another restaurant?";
         if (named && active && named.id !== active.restaurant_id)
           return (
             "Your cart is from " +
@@ -518,28 +592,30 @@ export async function chat(
                 dish.name.toLowerCase().split(" (")[0],
               ].includes(sideName),
             ));
-        const direct = directRequest(
-          (sideReply ? "add " + sideName : text).replace(
-            /\s+(?:under|below|within)\s*₹?\s*\d+(?:,\d+)*(?:\s*min(?:utes)?)?[.!]?$/,
-            "",
-          ),
-          snapshot.lastShown?.choices,
-          snapshot.pendingChoice,
-          snapshot.lastShown?.search?.offset,
-          snapshot.lastShown?.numbers,
-        );
+        const direct =
+          replyLine || namedEdit || mildSwap
+            ? undefined
+            : directRequest(
+                (sideReply ? "add " + sideName : text).replace(
+                  /\s+(?:under|below|within)\s*₹?\s*\d+(?:,\d+)*(?:\s*min(?:utes)?)?[.!]?$/,
+                  "",
+                ),
+                snapshot.lastShown?.choices,
+                snapshot.pendingChoice,
+                snapshot.lastShown?.search?.offset,
+                snapshot.lastShown?.numbers,
+              );
         if (typeof direct === "string") {
           pendingChoice = snapshot.pendingChoice;
           return direct;
         }
         const context = modelContext(snapshot, mixed?.add ?? message);
-        // Only skip model interpretation for an unambiguous quantity and optional cap.
-        const quantityCommand = text.match(
-          /^(?:yes,?\s+but\s+)?make it (two|\d{1,3})(?: first)?(?:,?\s+(?:but )?(?:keep (?:the )?total )?(?:under|below|within)\s*₹?\s*\d+(?:,\d+)*)?[.!]?$/,
-        );
         const intent = await turn.step("intent", async () => {
           if (
             quantityCommand ||
+            namedEdit ||
+            replyLine ||
+            mildSwap ||
             route.exclusion ||
             route.mixed ||
             browse ||
@@ -635,14 +711,12 @@ export async function chat(
           );
         }
         if (action === "preview") return preview();
-        const quantity = quantityCommand
-          ? quantityCommand[1] === "two"
-            ? 2
-            : Number(quantityCommand[1])
-          : Number(
-              text.match(/\b(\d+)\b(?=\s+(?:paneer|chicken|portions))/)?.[1],
-            ) ||
-            (/\b(two|do servings)\b/.test(text) ? 2 : (intent?.quantity ?? 1));
+        const quantity =
+          (replyLine ? snapshot.pendingQuantity?.quantity : requestedCount) ??
+          (Number(
+            text.match(/\b(\d+)\b(?=\s+(?:paneer|chicken|portions))/)?.[1],
+          ) ||
+            (/\b(two|do servings)\b/.test(text) ? 2 : (intent?.quantity ?? 1)));
         const correction =
           !alternatives &&
           (!!intent?.correction || /^(?:i said|i meant)\b/.test(text));
@@ -747,23 +821,35 @@ export async function chat(
         if (
           !direct &&
           !grouped &&
-          (quantityCommand || action === "quantity" || /^make it/.test(text))
+          (quantityCommand ||
+            namedEdit ||
+            replyLine ||
+            action === "quantity" ||
+            /^make it/.test(text))
         ) {
-          if (items.length !== 1) return "Which dish should I change?";
-          if (quantity > 100) return "Please choose up to 100 portions.";
-          if (quantity && max_price != null && max_price < 1)
+          if (!quantityLine) return "Which dish should I change?";
+          if (quantity < 0 || quantity > 100)
+            return "Please choose up to 100 portions.";
+          if (
+            quantity &&
+            (replyLine
+              ? (snapshot.pendingQuantity?.max_total ?? Infinity)
+              : (max_price ?? Infinity)) < 1
+          )
             return "No dishes fit that price limit.";
           if (
             quantity &&
             (((requestedDiet.veg || /\b(?:veg|vegetarian|jain)\b/.test(text)) &&
-              items[0].veg_type !== "veg") ||
-              (/\bjain\b/.test(text) && !items[0].jain_friendly))
+              quantityLine.veg_type !== "veg") ||
+              (/\bjain\b/.test(text) && !quantityLine.jain_friendly))
           )
             return "That dish conflicts with the requested diet.";
           const editArgs = {
-            dish_id: items[0].id,
+            dish_id: quantityLine.id,
             quantity,
-            max_total: max_price,
+            max_total: replyLine
+              ? snapshot.pendingQuantity?.max_total
+              : max_price,
             max_eta,
             exclude,
             operation_id: crypto.randomUUID(),
@@ -780,30 +866,32 @@ export async function chat(
           }
           return edited.items.length ? preview() : "Your cart is empty.";
         }
-        const swap = action === "swap" || /swap|less spicy/.test(text);
-        const query = scope.simple
-          ? ""
-          : menuRequest
-            ? keywords(
-                scope.positive.replace(restaurant.name.toLowerCase(), ""),
-              )
-            : terms.length
-              ? terms[0]
-              : swap
-                ? keywords(
-                    text.split(/\b(?:for|with)\b/).at(-1) ?? "",
-                    intent?.query,
-                  )
-                : named
+        const swap =
+          !!mildSwap || action === "swap" || /swap|less spicy/.test(text);
+        const query =
+          mildSwap || scope.simple
+            ? ""
+            : menuRequest
+              ? keywords(
+                  scope.positive.replace(restaurant.name.toLowerCase(), ""),
+                )
+              : terms.length
+                ? terms[0]
+                : swap
                   ? keywords(
-                      scope.positive.replace(named.name.toLowerCase(), ""),
+                      text.split(/\b(?:for|with)\b/).at(-1) ?? "",
+                      intent?.query,
                     )
-                  : keywords(
-                      scope.positive,
-                      action === "clarify" || rejected(intent?.query)
-                        ? undefined
-                        : intent?.query,
-                    );
+                  : named
+                    ? keywords(
+                        scope.positive.replace(named.name.toLowerCase(), ""),
+                      )
+                    : keywords(
+                        scope.positive,
+                        action === "clarify" || rejected(intent?.query)
+                          ? undefined
+                          : intent?.query,
+                      );
         const ordering =
           !alternatives &&
           (swap ||
@@ -819,7 +907,7 @@ export async function chat(
           !/something|anything|spicy|jain|vegetarian/.test(text)
         )
           return "Which dish would you like?";
-        if (swap && items.length !== 1) return "Which item should I replace?";
+        if (swap && !swapLine) return "Which item should I replace?";
         const searchFilters = {
           cuisine,
           exclude_terms: scope.rejected.length ? scope.rejected : undefined,
@@ -930,7 +1018,7 @@ export async function chat(
         const result = swap
           ? await call("get_menu", {
               match_cart: true,
-              restaurant_id: items[0].restaurant_id,
+              restaurant_id: swapLine.restaurant_id,
               ...searchFilters,
               exclude,
             })
@@ -938,9 +1026,9 @@ export async function chat(
         const choices = swap
           ? result.dishes.filter(
               (d: any) =>
-                d.id !== items[0].id &&
+                !items.some((line: { id: string }) => line.id === d.id) &&
                 (!/less spicy|milder|kam teekha/.test(text) ||
-                  d.spice_level < items[0].spice_level) &&
+                  d.spice_level < swapLine.spice_level) &&
                 (!query || d.name.toLowerCase().includes(query.toLowerCase())),
             )
           : rankedDishes(result);
@@ -982,12 +1070,12 @@ export async function chat(
         if (ordering) {
           const tool = swap ? "update_cart_item" : "add_to_cart";
           const editArgs = {
-            dish_id: swap ? items[0].id : best.id,
+            dish_id: swap ? swapLine.id : best.id,
             replacement_id: swap ? best.id : undefined,
             max_total: max_price,
             max_eta,
             exclude,
-            quantity: swap ? items[0].quantity : quantity,
+            quantity: swap ? swapLine.quantity : quantity,
             operation_id: crypto.randomUUID(),
           };
           let edited;
@@ -1021,7 +1109,13 @@ export async function chat(
           .join(" ");
       }
       try {
-        const answer = turn.answer ?? (await run());
+        const answer =
+          turn.answer ??
+          (await run().catch((error) => {
+            if (error.message === "UNKNOWN_ALLERGEN")
+              return "I can only check peanut, tree nut, dairy, gluten, soy, egg and shellfish against this menu. I cannot verify this restriction.";
+            throw error;
+          }));
         if (!turn.answer) {
           if (shown) emit({ activity: "Requesting your confirmation" });
           const job = await turn.finish(
@@ -1031,6 +1125,7 @@ export async function chat(
             pendingChoice,
             pendingLimit,
             pendingRemoval,
+            pendingQuantity,
           );
           if (job && defer && !moreResults.test(message.trim()))
             defer(async () => {
@@ -1057,8 +1152,6 @@ export async function chat(
             "Your cart contains items from another restaurant. Please remove them before switching.",
           ALLERGEN_CONFLICT:
             "That dish conflicts with your allergy restrictions.",
-          UNKNOWN_ALLERGEN:
-            "I can only check peanut, tree nut, dairy, gluten, soy, egg and shellfish against this menu. I cannot verify this restriction.",
           DIET_CONFLICT: "That dish conflicts with your diet.",
           EMPTY_CART: "Your cart is empty. What would you like to eat?",
         };

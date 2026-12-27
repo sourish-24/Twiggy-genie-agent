@@ -39,6 +39,8 @@ Each authenticated request resolves a user from a token digest. Browser sessions
 
 Genie handles explicit approval, clear allergy conflicts and common ambiguous edits in code. Otherwise a model extracts structured intent. The server maps that to eligible MCP searches and edits. For orders with multiple candidates a second model step can pick an ID from a constrained shortlist. Genie routes actions through the same HTTP tools exposed to external clients. Chat sends activity and provider events as newline-delimited JSON, followed by a server-composed response. Model token streaming is still pending.
 
+OpenAI is the only paid provider I rely on. Google and OpenRouter are optional sources of free usage. With both enabled, Genie tries Google, then OpenAI, then OpenRouter. Free quotas can run out during normal use. The app skips providers on cooldown and does not enforce provider billing limits. The ordering simulator uses OpenAI alone.
+
 Each model step tries configured providers in order with SDK retries disabled and a 15-second timeout per attempt. Failed providers cool down in process. Authentication and missing-model errors disable that model until restart. A content filter stops fallback. Token counts are recorded when available. Provider-specific model transcripts are unnecessary for recovery.
 
 A turn UUID identifies a message. A two-minute lease prevents overlapping work. A retry with the same ID can reuse finished steps and the original operation UUID. Mutations save their result together with user state. This covers a lost HTTP response after a commit. A revision check catches edits from another client. The last ten turn records support replay. The browser keeps its retry ID in memory, so a page reload loses that shortcut.

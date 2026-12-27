@@ -18,10 +18,12 @@ Connect the main branch. Use the root [Railway configuration](railway.json) with
 | Variable | Railway value |
 | --- | --- |
 | DATABASE_URL | Existing pooled Neon PostgreSQL URL with TLS. The database role needs permission to create twiggy_users on first run. |
-| GOOGLE_GENERATIVE_AI_API_KEY, GOOGLE_MODEL | Server-only Google credential and accessible model ID |
-| OPENAI_API_KEY, OPENAI_MODEL | Server-only OpenAI credential and accessible model ID |
-| OPENROUTER_API_KEY, OPENROUTER_MODEL | Server-only OpenRouter credential and accessible model ID |
+| GOOGLE_GENERATIVE_AI_API_KEY, GOOGLE_MODEL | Optional Google free tier. Leave blank for OpenAI-only deployments. |
+| OPENAI_API_KEY, OPENAI_MODEL | Primary provider. These are the only model settings needed for chat. |
+| OPENROUTER_API_KEY, OPENROUTER_MODEL | Optional free-tier fallback. Select a free model and restrict spending on the provider account. |
 | FRONTEND_ORIGIN | Add the exact Vercel production origin once known, e.g. `https://your-project.vercel.app`. No trailing slash. Redeploy Railway after changing it. |
+
+I budget for OpenAI only. Free-tier quota exhaustion on Google or OpenRouter is expected. Verify OpenAI ordering independently of those optional services.
 
 Leave APP_ORIGIN and BACKEND_ORIGIN unset on Railway. Genie reaches /mcp on its own port. Never copy the local APP_ORIGIN. Check `https://your-service.up.railway.app/api/health` for `{"ok":true}`. A failed database check returns 503. Verify provider access separately. The health endpoint does not spend model credits.
 

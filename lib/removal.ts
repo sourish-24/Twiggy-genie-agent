@@ -100,7 +100,8 @@ export async function resolveRemoval(
       : null;
   const option = clean.match(/^(?:option\s*|#)(\d+)$/);
   const reply = clean.match(/^(?:the )?₹?\s*(\d+)(?: one| rupees)?$/);
-  const answeringDish = pending && pending.step !== "quantity" && (option || reply);
+  const answeringDish =
+    pending && pending.step !== "quantity" && (option || reply);
   if (!target && !qtyReply && !answeringDish) return;
   if ((!target || qtyReply) && pending?.revision !== cart.revision)
     return { question: "Your cart changed. Which dish should I remove now?" };
@@ -120,14 +121,13 @@ export async function resolveRemoval(
     const raw = qtyReply[1];
     if (/^(?:none|cancel|never mind|0)$/.test(raw))
       return { question: `Okay, keeping ${dish.name} in your cart.` };
-    const parsed =
-      /^(?:all|everything)/.test(raw)
-        ? dish.mine
-        : raw === "both"
-          ? dish.mine === 2
-            ? 2
-            : 0
-          : (wordCounts[raw] ?? Number(raw));
+    const parsed = /^(?:all|everything)/.test(raw)
+      ? dish.mine
+      : raw === "both"
+        ? dish.mine === 2
+          ? 2
+          : 0
+        : (wordCounts[raw] ?? Number(raw));
     if (!parsed || parsed < 1 || parsed > dish.mine)
       return {
         question: `Please reply with a quantity from 1 to ${dish.mine}, or say all.`,
@@ -160,15 +160,16 @@ export async function resolveRemoval(
       return { question: "Which single dish should I remove first?" };
     const leading = target.match(countPattern);
     count = leading ? parseCount(leading[1]) : undefined;
-    const query = target
-      .replace(countPattern, "")
-      .replace(/^(?:the |my )/, "");
-    const price = query.match(
-      /(?:^|\s)(?:(?:for|at|worth|priced at) )?(?:₹|rs\.?)?\s*(\d+)(?: rupees)?$/,
-    );
-    const name = query.slice(0, price?.index ?? query.length).trim();
-    if (!name && !price)
-      return { question: "Which dish should I remove?" };
+    const query = target.replace(countPattern, "").replace(/^(?:the |my )/, "");
+    const prefix = query.match(/^(?:₹|rs\.?)\s*(\d+)\s+(.+)$/);
+    const price =
+      prefix ??
+      query.match(
+        /(?:^|\s)(?:(?:for|at|worth|priced at) )?(?:₹|rs\.?)?\s*(\d+)(?: rupees)?$/,
+      );
+    const name =
+      prefix?.[2] ?? query.slice(0, price?.index ?? query.length).trim();
+    if (!name && !price) return { question: "Which dish should I remove?" };
     const candidates = portions.filter(
       (d) => !price || d.price === Number(price[1]),
     );
@@ -239,7 +240,8 @@ export async function resolveRemoval(
         pending,
       };
   }
-  if (matches.length === 1) return finishMatch(matches[0], count, cart.revision);
+  if (matches.length === 1)
+    return finishMatch(matches[0], count, cart.revision);
   const choices = matches.map(
     (d, i) =>
       "#" +

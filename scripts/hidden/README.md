@@ -23,6 +23,14 @@ Rebuild after application changes. A failing case sets exit code 1 after the rep
 
 The default is two workers. Set `$env:SIM_WORKERS = '1'` in PowerShell for serial runs. A failed provider attempt delays the start of new chat cases to reduce interference from cooldown. The triggering case stays in the results. Concurrent turns can still be interrupted. Model outputs vary between runs.
 
+### Compare repeated runs
+
+Use the first JSON file as the baseline. Each following file must come from a distinct run using the same scenario IDs, profiles, descriptions, worker count and model. Keep the scoring code unchanged between runs. The comparison includes every miss, even when the same case passes on another attempt.
+
+```powershell
+node scripts/hidden/compare.mjs reports/p0.json reports/p1-1.json reports/p1-2.json reports/p1-3.json
+```
+
 ## Read the results
 
 - **C1–C28** test M4. They cover ambiguous requests, corrections, alternatives, pagination, restaurant scope, substitutions, quantity changes, checkout, tracking, cancellation and two Hinglish examples. Some cases seed an exact cart over REST to isolate the edit from an earlier model decision.
