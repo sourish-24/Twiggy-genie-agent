@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+*.pdf binary
+twiggy_genie_v1/* -text whitespace=cr-at-eol

@@ -1,0 +1,149 @@
+.guest-order header {
+  height: 68px;
+}
+.guest-order a {
+  color: inherit;
+}
+.guest-tag,
+.guest-meta,
+.guest-tools,
+.guest-tools label,
+.guest-counter,
+.guest-totals {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.guest-tag {
+  font-size: 14px;
+  color: #ddd;
+}
+.guest-join,
+.guest-menu {
+  width: calc(100% - 32px);
+  margin: 44px auto 72px;
+  max-width: 680px;
+}
+.guest-join {
+  margin-top: clamp(28px, 9vh, 100px);
+  max-width: 440px;
+  padding: 28px;
+  border: 1px solid #383838;
+  border-radius: 20px;
+  background: #222;
+}
+.guest-order h1 {
+  font-size: clamp(26px, 5vw, 34px);
+  letter-spacing: -0.8px;
+  margin: 6px 0 16px;
+  line-height: 1.15;
+}
+.guest-join form {
+  display: grid;
+  gap: 16px;
+}
+.guest-join p {
+  margin: 0 0 6px;
+}
+.guest-join label {
+  font-size: 14px;
+}
+.guest-join input,
+.guest-join select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border-radius: 12px;
+  background: #191919;
+  font-size: 16px;
+}
+.guest-totals {
+  margin: 22px 0 10px;
+  padding: 16px 20px;
+  background: #222;
+  border: 1px solid #383838;
+  border-radius: 16px;
+}
+.guest-totals > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.guest-totals > div + div {
+  padding-left: 18px;
+  border-left: 1px solid #444;
+}
+.guest-totals b {
+  font-size: 24px;
+}
+.guest-totals small {
+  margin: 0;
+}
+.guest-tools {
+  position: sticky;
+  top: 0;
+  background: #171717;
+  padding: 10px 0;
+  z-index: 1;
+}
+.guest-tools label {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.guest-tools label svg {
+  position: absolute;
+  left: 14px;
+  color: #aaa;
+}
+.guest-tools input {
+  width: 100%;
+  padding-left: 40px;
+}
+.guest-tools button[aria-pressed="true"] {
+  background: #fafafa;
+  color: #171717;
+}
+.guest-counter[aria-busy="true"] {
+  opacity: 0.55;
+}
+.guest-counter button {
+  background: #303030;
+}
+.guest-error {
+  position: sticky;
+  top: 68px;
+  background: #2d211e;
+  padding: 12px;
+  border-radius: 12px;
+  z-index: 1;
+}
+.guest-order .dish-card:not(.dish-card-footered),
+.guest-order .dish-card-body {
+  padding: 16px;
+}
+.guest-order .dish-card {
+  margin: 12px 0;
+}
+@media (max-width: 480px) {
+  .guest-order header {
+    padding: 0 16px;
+  }
+  .guest-join {
+    padding: 20px;
+  }
+  .guest-menu {
+    margin-top: 22px;
+  }
+  .guest-order .dish-card:not(.dish-card-footered),
+  .guest-order .dish-card-body {
+    padding: 12px;
+    gap: 6px;
+  }
+  .guest-counter {
+    gap: 6px;
+  }
+  .guest-tools button {
+    padding: 10px 12px;
+  }
+}
