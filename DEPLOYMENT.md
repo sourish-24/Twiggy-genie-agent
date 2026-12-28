@@ -13,7 +13,20 @@ gh repo create twiggy-genie --public --source=. --remote=origin --push
 
 ## 2. Railway backend
 
-Connect the main branch. Use the root [Railway configuration](railway.json) with Railpack, Node 24 and pnpm. Set variables before building. Generate a public HTTPS domain. Leave PORT assigned by Railway.
+Railway builds the main branch using Railpack, Node 24 and pnpm. The existing backend is the **Twiggy-genie-agent** service in **lively-courtesy**, environment **production**. Leave PORT assigned by Railway.
+
+The [Railway configuration](.railway/railway.ts) manages this service only. Environment variables stay in Railway. Normal Git pushes deploy application code. They do not apply infrastructure changes. After editing the configuration, use the Railway CLI from the repository root with dependencies installed.
+
+```powershell
+railway status
+railway config plan
+# Check the project, service and proposed changes before applying.
+railway config apply
+railway config plan --detailed-exit-code
+Invoke-RestMethod https://twiggy-genie-agent-production.up.railway.app/api/health
+```
+
+Expect the final plan to report no changes and the health check to return `ok: true`. To reverse a configuration change, restore the previous TypeScript settings, review the plan and apply again.
 
 | Variable | Railway value |
 | --- | --- |

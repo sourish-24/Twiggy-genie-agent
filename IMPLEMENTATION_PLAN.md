@@ -10,6 +10,8 @@ Genie helps users choose food available in their city, understand the total and 
 
 ## Architecture decision
 
+Railway infrastructure lives in [the Railway TypeScript configuration](.railway/railway.ts). Apply it with the Railway CLI separately from Git deployments. It preserves the production build and start commands and checks /api/health with a 120-second timeout. Railway retains ownership of all environment variables.
+
 Use one TypeScript repository with pnpm, Next.js App Router, React, plain CSS, Lucide, Zod, the official MCP SDK and Postgres.js. Vercel builds the UI pages and proxies /api/* and /mcp to Railway. Railway serves the API, SSE, Genie and MCP with Neon PostgreSQL. Keep browser requests same-origin. Use the full Next.js server with SQLite for offline testing. See [the deployment guide](DEPLOYMENT.md).
 
 - Genie → official MCP TypeScript client → Streamable HTTP /mcp → authenticated tool handlers → commerce service → PostgreSQL. External assistants enter at /mcp. REST handlers call the same service. UI cart edits use the same validation and invalidate previews.
