@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Users, Minus, Plus, Search, ShoppingBag, Clock3 } from "lucide-react";
 import type { GroupView } from "../../lib/group";
-import { DishMeta, DishPrice, DishFooter } from "../dish-card";
+import { DishMeta, DishPrice, DishFooter, DishThumb } from "../dish-card";
+import { BrandLogo } from "../brand-logo";
 import "./group.css";
 
 const messages: Record<string, string> = {
@@ -158,8 +159,11 @@ export default function GroupOrder() {
   return (
     <div className="guest-order">
       <header>
-        <strong>
-          Twiggy <span>Genie</span>
+        <strong className="brand">
+          <BrandLogo size={32} />
+          <b className="brand-wordmark">
+            Twiggy <span className="brand-sub">Genie</span>
+          </b>
         </strong>
         <div className="grow" />
         <div className="guest-tag">
@@ -317,32 +321,38 @@ export default function GroupOrder() {
                       <small>Cart or quantity limit reached</small>
                     )}
                   </div>
-                  <div className="guest-counter" aria-busy={busy === d.id}>
-                    {d.quantity > 0 && (
-                      <>
+                  <DishPrice
+                    price={d.price}
+                    rating={d.rating}
+                    action={
+                      <div className="guest-counter" aria-busy={busy === d.id}>
+                        {d.quantity > 0 && (
+                          <>
+                            <button
+                              className="icon dish-add-btn"
+                              aria-label={"Remove one " + d.name}
+                              disabled={!!busy || offline}
+                              onClick={() => edit(d, -1)}
+                            >
+                              <Minus />
+                            </button>
+                            <b>{d.quantity}</b>
+                          </>
+                        )}
                         <button
-                          className="icon"
-                          aria-label={"Remove one " + d.name}
-                          disabled={!!busy || offline}
-                          onClick={() => edit(d, -1)}
+                          className="icon dish-add-btn"
+                          aria-label={
+                            "Add " + d.name + ", ₹" + d.price + ", " + d.eta + " min"
+                          }
+                          disabled={!!busy || offline || !d.available}
+                          onClick={() => edit(d, 1)}
                         >
-                          <Minus />
+                          <Plus />
                         </button>
-                        <b>{d.quantity}</b>
-                      </>
-                    )}
-                    <button
-                      className="icon"
-                      aria-label={
-                        "Add " + d.name + ", ₹" + d.price + ", " + d.eta + " min"
-                      }
-                      disabled={!!busy || offline || !d.available}
-                      onClick={() => edit(d, 1)}
-                    >
-                      <Plus />
-                    </button>
-                  </div>
-                  <DishPrice price={d.price} rating={d.rating} />
+                      </div>
+                    }
+                  />
+                  <DishThumb />
                 </>
               );
               return hasFooter ? (

@@ -80,7 +80,7 @@ export function DishMeta({
         <span className="cafe-name">
           {restaurant}
           {restaurant_rating != null && (
-            <span className="cafe-rating"> ★ {restaurant_rating}</span>
+            <span className="cafe-rating">{restaurant_rating} ★</span>
           )}
         </span>
         {cuisine && <span className="cuisine-pill">{cuisine}</span>}
@@ -131,12 +131,35 @@ export function DishFooter({
   );
 }
 
+export function DishThumb() {
+  return (
+    <div className="dish-thumb" aria-hidden="true">
+      <svg
+        width="26"
+        height="26"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <rect x="3" y="3" width="18" height="18" rx="3" />
+        <circle cx="8.5" cy="8.5" r="1.5" />
+        <path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 21" />
+      </svg>
+    </div>
+  );
+}
+
 export function DishPrice({
   price,
   rating,
+  action,
 }: {
   price: number;
   rating?: number;
+  action?: ReactNode;
 }) {
   const tone =
     rating == null
@@ -148,10 +171,13 @@ export function DishPrice({
           : " rating-low";
   return (
     <div className="dish-price-col">
-      <span className="dish-price">₹{price}</span>
-      {rating != null && (
-        <span className={"dish-rating" + tone}>★ {rating}</span>
-      )}
+      <div className="dish-price-meta">
+        <span className="dish-price">₹{price}</span>
+        {rating != null && (
+          <span className={"dish-rating" + tone}>★ {rating}</span>
+        )}
+      </div>
+      {action && <div className="dish-action">{action}</div>}
     </div>
   );
 }

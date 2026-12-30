@@ -1,4 +1,4 @@
-import { account, transact, readState, profile, revoke, type State } from "../../../lib/store";
+import { account, transact, readState, readEmail, profile, revoke, type State } from "../../../lib/store";
 import { execute, readOnlyTools } from "../../../lib/commerce";
 import { after, NextRequest, NextResponse } from "next/server";
 import { chat } from "../../../lib/agent";
@@ -94,11 +94,13 @@ export async function POST(req: NextRequest) {
             : null,
       };
     };
-    if (path === "state") return Response.json(await readState(token, snapshot));
+    if (path === "state") {
+      const snap = await readState(token, snapshot);
+      return Response.json({ ...snap, email: await readEmail(token) });
+    }
     if (readOnlyTools.has(path))
       return Response.json(await readState(token, (s) => execute(s, path, body)));
-    return Response.json(
-      await transact(token, (s) => {
+    const result = await transact(token, (s) => {
         if (path === "profile") {
           if (s.activeTurn && s.activeTurn.until > Date.now())
             throw Error("TURN_IN_PROGRESS");
@@ -140,8 +142,10 @@ export async function POST(req: NextRequest) {
         if (path === "chat/clear") clearChat(s);
         if (path === "profile" || path === "chat/clear") return snapshot(s);
         return execute(s, path, body);
-      }),
-    );
+      });
+    if (path === "profile" || path === "chat/clear")
+      return Response.json({ ...result, email: await readEmail(token) });
+    return Response.json(result);
   } catch (e) {
     const message = (e as Error).message;
     return Response.json(

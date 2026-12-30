@@ -7,22 +7,20 @@ import {
   ArrowUp,
   Trash2,
   ShoppingBag,
-  MapPin,
+  SlidersHorizontal,
   Plus,
   Minus,
-  Flame,
   Clock3,
-  Leaf,
   X,
-  Utensils,
   UserRound,
   ChevronDown,
 } from "lucide-react";
+import { BrandLogo } from "./brand-logo";
 import { activityStep, type ActivityStep } from "./activity";
 import { TaskChecklist } from "./task-checklist";
 import type { TaskRow } from "../lib/tasks";
 import { GroupControls } from "./group-controls";
-import { DishMeta, DishPrice, DishFooter } from "./dish-card";
+import { DishMeta, DishPrice, DishFooter, DishThumb } from "./dish-card";
 import type { HostGroup } from "../lib/group";
 async function api(path: string, body: any = {}) {
   const r = await fetch("/api/" + path, {
@@ -348,34 +346,46 @@ export default function Page() {
   return (
     <>
       <header>
-        <strong>
-          Twiggy <span>Genie</span>
+        <strong className="brand">
+          <BrandLogo size={32} />
+          <b className="brand-wordmark">
+            Twiggy <span className="brand-sub">Genie</span>
+          </b>
         </strong>
-        <button onClick={() => show("profile")}>
-          <MapPin />
-          {p?.city || "Location"}
-          <ChevronDown />
-        </button>
         <div className="grow" />
-        {(!!state?.history.length || retry || state?.interrupted || error) && (
-          <button
-            className="clear-chat"
-            title="Clear chat"
-            aria-label="Clear chat"
-            disabled={blocked || saving}
-            onClick={clearConversation}
-          >
-            <Trash2 />
-            <span>Clear chat</span>
+        <div className="header-actions">
+          <button className="mobile" onClick={() => show("cart")}>
+            <ShoppingBag />
+            {cart?.items.length}
           </button>
-        )}
-        <button className="mobile" onClick={() => show("cart")}>
-          <ShoppingBag />
-          {cart?.items.length}
-        </button>
-        <button className="icon" onClick={() => show("profile")} aria-label="Account">
-          <UserRound />
-        </button>
+          {(!!state?.history.length || retry || state?.interrupted || error) && (
+            <button
+              className="icon clear-chat"
+              title="Clear chat"
+              aria-label="Clear chat"
+              disabled={blocked || saving}
+              onClick={clearConversation}
+            >
+              <Trash2 />
+            </button>
+          )}
+          <button
+            className="icon"
+            title="Preferences"
+            aria-label="Preferences"
+            onClick={() => show("profile")}
+          >
+            <SlidersHorizontal />
+          </button>
+          <button
+            className="icon"
+            title="Account"
+            aria-label="Account"
+            onClick={() => show("account")}
+          >
+            <UserRound />
+          </button>
+        </div>
       </header>
       <main style={{ "--cart-width": cartWidth + "px" } as CSSProperties}>
         <section>
@@ -415,24 +425,89 @@ export default function Page() {
                 <>
                   {!state?.history.length && !waiting && !state?.interrupted ? (
                     <div className="intro">
-                      <div className="mark">
-                        <Utensils size={30} />
+                      <div className="intro-mark-wrap">
+                        <BrandLogo size={56} className="intro-logo" />
                       </div>
                       <h1>What are you craving?</h1>
-                      <p>Find a dish, tweak your order, or try something new.</p>
-                      <div className="chips">
-                        <button onClick={() => send("Something spicy under ₹300")}>
-                          <Flame />
-                          Spicy under ₹300
-                        </button>
-                        <button onClick={() => send("Food in 30 minutes")}>
-                          <Clock3 />
-                          In 30 minutes
-                        </button>
-                        <button onClick={() => send("Vegetarian dishes")}>
-                          <Leaf />
-                          Vegetarian
-                        </button>
+                      <p>
+                        Meet Genie, your personal AI food ordering assistant.
+                      </p>
+                      <div className="intro-prompts">
+                        <div className="intro-label">Try asking</div>
+                        <div className="prompt-grid">
+                          <button
+                            className="prompt-card"
+                            disabled={blocked || saving}
+                            onClick={() =>
+                              send(
+                                "Is there anything veg under ₹500 with rating 4+?",
+                              )
+                            }
+                          >
+                            <span className="prompt-copy">
+                              <span className="prompt-text">
+                                Is there anything veg under ₹500 with rating 4+?
+                              </span>
+                              <span className="prompt-hint">
+                                Diet, budget &amp; rating
+                              </span>
+                            </span>
+                          </button>
+                          <button
+                            className="prompt-card"
+                            disabled={blocked || saving}
+                            onClick={() =>
+                              send(
+                                "Something spicy under ₹300 arriving in 30 minutes",
+                              )
+                            }
+                          >
+                            <span className="prompt-copy">
+                              <span className="prompt-text">
+                                Something spicy under ₹300 arriving in 30 mins
+                              </span>
+                              <span className="prompt-hint">
+                                Spice, price &amp; delivery
+                              </span>
+                            </span>
+                          </button>
+                          <button
+                            className="prompt-card"
+                            disabled={blocked || saving}
+                            onClick={() =>
+                              send(
+                                "Top-rated dinner without dairy or peanuts",
+                              )
+                            }
+                          >
+                            <span className="prompt-copy">
+                              <span className="prompt-text">
+                                Top-rated dinner without dairy or peanuts
+                              </span>
+                              <span className="prompt-hint">
+                                Rating &amp; allergen filter
+                              </span>
+                            </span>
+                          </button>
+                          <button
+                            className="prompt-card"
+                            disabled={blocked || saving}
+                            onClick={() =>
+                              send(
+                                "Quick meal under 25 mins, sorted by lowest price",
+                              )
+                            }
+                          >
+                            <span className="prompt-copy">
+                              <span className="prompt-text">
+                                Quick meal under 25 mins, lowest price first
+                              </span>
+                              <span className="prompt-hint">
+                                Fastest &amp; cheapest
+                              </span>
+                            </span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ) : null}
@@ -449,7 +524,7 @@ export default function Page() {
                     const remainingBudget = cart.limits?.max_total == null ? Infinity : cart.limits.max_total - cart.total;
                     const isLatestReply =
                       !waiting && i === state.history.length - 1 && i % 2 === 1;
-                    const cards = suggestion?.choices.map((d,index) => {
+                    const cards = suggestion?.choices.map((d) => {
                       const reason = d.price > remainingBudget
                           ? "Over cart limit"
                           : d.eta > (cart.limits?.max_eta ?? Infinity)
@@ -458,7 +533,7 @@ export default function Page() {
                       const body = (
                         <>
                           <div className="grow">
-                            <b className="dish-title"><span className="dish-number">#{suggestion.numbers?.[index] ?? (search?.offset ?? 0)+index+1}</span> {d.name}</b>
+                            <b className="dish-title">{d.name}</b>
                             <DishMeta
                               veg_type={d.veg_type}
                               spice_level={d.spice_level}
@@ -471,15 +546,21 @@ export default function Page() {
                             />
                             {reason && <small>{reason}</small>}
                           </div>
-                          <button
-                            className="icon"
-                            aria-label={"Add " + d.name + ", ₹" + d.price + ", " + d.eta + " min"}
-                            disabled={blocked || !!reason}
-                            onClick={() => editCart({kind:"add",dish:d,constraints:suggestion.constraints})}
-                          >
-                            <Plus />
-                          </button>
-                          <DishPrice price={d.price} rating={d.rating} />
+                          <DishPrice
+                            price={d.price}
+                            rating={d.rating}
+                            action={
+                              <button
+                                className="icon dish-add-btn"
+                                aria-label={"Add " + d.name + ", ₹" + d.price + ", " + d.eta + " min"}
+                                disabled={blocked || !!reason}
+                                onClick={() => editCart({kind:"add",dish:d,constraints:suggestion.constraints})}
+                              >
+                                <Plus />
+                              </button>
+                            }
+                          />
+                          <DishThumb />
                         </>
                       );
                       return hasFooter ? (
@@ -644,14 +725,12 @@ export default function Page() {
               setCartWidth((w) => Math.max(MIN_CART_WIDTH, w - 16));
           }}
         />
-        <aside className={panel === "cart" ? "open" : ""}>
-          <strong className="cart-title">
-            <ShoppingBag />
-            Your cart
+        <aside className={panel === "cart" ? "open" : ""} aria-label="Your cart">
+          <div className="cart-title">
             <button className="mobile icon" onClick={() => show("")} aria-label="Close cart">
               <X />
             </button>
-          </strong>
+          </div>
           {panel==="cart" && error && <p role="alert">{error}</p>}
           {panel==="cart" && syncFailed && <button onClick={sync}>Retry sync</button>}
           {cart && <GroupControls group={group} cart={cart} disabled={blocked || saving} manage={manageGroup}/>}
@@ -747,12 +826,27 @@ export default function Page() {
                   </>
                 );
               })()}
-              <div className="line">
-                <b className="grow">Total</b>₹{cart.total}
+              <div className="cart-summary">
+                <div className="cart-total-row">
+                  <b className="grow">Total</b>₹{cart.total}
+                </div>
+                <dl className="cart-summary-meta">
+                  <div>
+                    <dt>Restaurant</dt>
+                    <dd>{cart.items[0].restaurant}</dd>
+                  </div>
+                  <div>
+                    <dt>Delivery address</dt>
+                    <dd>{cart.address}</dd>
+                  </div>
+                  <div>
+                    <dt>ETA</dt>
+                    <dd>
+                      {cart.eta} {cart.eta === 1 ? "min" : "mins"}
+                    </dd>
+                  </div>
+                </dl>
               </div>
-              <small>
-                {cart.eta} min · {cart.address}
-              </small>
               <button
                 className="primary wide"
                 disabled={blocked || saving}
@@ -785,9 +879,15 @@ export default function Page() {
       {panel && panel !== "cart" && (
         <div className="overlay">
           <form
-            className="modal"
+            className={
+              "modal" +
+              (panel === "profile" || panel === "signup" || panel === "account"
+                ? " modal-prefs"
+                : "")
+            }
             onSubmit={(e) => {
               e.preventDefault();
+              if (panel === "account" || panel === "welcome") return;
               const data = Object.fromEntries(new FormData(e.currentTarget));
               act(panel, {
                 ...data,
@@ -803,10 +903,12 @@ export default function Page() {
               {panel === "welcome"
                 ? "Welcome to Twiggy"
                 : panel === "profile"
-                  ? "Diet & Delivery"
-                  : panel === "signup"
-                    ? "Create account"
-                    : "Sign in"}
+                  ? "Preferences"
+                  : panel === "account"
+                    ? "Account"
+                    : panel === "signup"
+                      ? "Create account"
+                      : "Sign in"}
               <div className="grow" />
               {state && (
                 <button className="icon" type="button" onClick={() => show("")} aria-label="Close">
@@ -822,6 +924,20 @@ export default function Page() {
               >
                 Try Genie as a guest
               </button>
+            ) : panel === "account" ? (
+              <div className="pref-card" role="group" aria-labelledby="account-card-head">
+                <div className="pref-card-head" id="account-card-head">
+                  Signed in as
+                </div>
+                <div className="pref-card-body">
+                  <div className="account-value">
+                    {state?.email || "Guest account"}
+                  </div>
+                  {!state?.email && (
+                    <small>Sign out to sign in or create an account.</small>
+                  )}
+                </div>
+              </div>
             ) : (
               <>
                 {panel !== "profile" && (
@@ -843,71 +959,115 @@ export default function Page() {
                 )}
                 {panel !== "login" && (
                   <>
-                    <select name="city" defaultValue={p?.city}>
-                      {[
-                        "Bengaluru",
-                        "Chennai",
-                        "Mumbai",
-                        "Pune",
-                        "Delhi",
-                        "Hyderabad",
-                      ].map((x) => (
-                        <option key={x}>{x}</option>
-                      ))}
-                    </select>
-                    <select name="diet" aria-label="Diet" defaultValue={p?.diet}>
-                      <option value="veg">Vegetarian</option>
-                      <option value="nonveg">Non-veg · includes veg and egg</option>
-                      <option value="jain">Jain vegetarian</option>
-                      <option value="eggetarian">Eggetarian · veg and egg</option>
-                    </select>
-                    <input
-                      name="address"
-                      placeholder="Delivery address"
-                      defaultValue={p?.address}
-                      required
-                    />
-                    <input
-                      name="allergens"
-                      placeholder="Allergens, comma separated"
-                      defaultValue={p?.allergens.join(", ")}
-                    />
-                    <small>Diet and allergen restrictions always apply.</small>
-                    <label>
-                      Default budget in ₹
-                      <input
-                        name="budget"
-                        type="number"
-                        min="1"
-                        defaultValue={p?.budget || 500}
-                      />
-                      <small>We’ll ask you to confirm again before ordering above this amount.</small>
-                    </label>
+                    <div className="pref-card" role="group" aria-labelledby="pref-diet-head">
+                      <div className="pref-card-head" id="pref-diet-head">
+                        Diet &amp; Delivery
+                      </div>
+                      <div className="pref-card-body">
+                        <div className="pref-row">
+                          <label htmlFor="pref-diet">Diet</label>
+                          <select id="pref-diet" name="diet" defaultValue={p?.diet}>
+                            <option value="veg">Veg</option>
+                            <option value="nonveg">Non-veg · veg &amp; egg</option>
+                            <option value="jain">Jain vegetarian</option>
+                            <option value="eggetarian">Eggetarian · veg &amp; egg</option>
+                          </select>
+                        </div>
+                        <div className="pref-row">
+                          <label htmlFor="pref-allergens">Allergens</label>
+                          <input
+                            id="pref-allergens"
+                            name="allergens"
+                            placeholder="Comma separated"
+                            defaultValue={p?.allergens.join(", ")}
+                          />
+                        </div>
+                        <div className="pref-row">
+                          <label htmlFor="pref-city">Location</label>
+                          <select id="pref-city" name="city" defaultValue={p?.city}>
+                            {[
+                              "Bengaluru",
+                              "Chennai",
+                              "Mumbai",
+                              "Pune",
+                              "Delhi",
+                              "Hyderabad",
+                            ].map((x) => (
+                              <option key={x}>{x}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="pref-row">
+                          <label htmlFor="pref-address">Address</label>
+                          <input
+                            id="pref-address"
+                            name="address"
+                            placeholder="Delivery address"
+                            defaultValue={p?.address}
+                            required
+                          />
+                        </div>
+                        <small>Diet and allergen restrictions always apply.</small>
+                      </div>
+                    </div>
+                    <div className="pref-card">
+                      <label htmlFor="pref-budget" className="pref-card-head">
+                        Default budget in ₹
+                      </label>
+                      <div className="pref-card-body">
+                        <input
+                          id="pref-budget"
+                          name="budget"
+                          type="number"
+                          min="1"
+                          defaultValue={p?.budget || 500}
+                        />
+                        <small>We’ll ask you to confirm again before ordering above this amount.</small>
+                      </div>
+                    </div>
                   </>
                 )}
-                <button className="primary" disabled={acting || saving || !!waiting}>
-                  {panel === "profile" ? "Save preferences" : "Continue"}
-                </button>
+                {panel === "profile" && state ? (
+                  <>
+                    {error && <small role="alert">{error}</small>}
+                    <div className="modal-actions">
+                      <button className="primary" disabled={acting || saving || !!waiting}>
+                        Save
+                      </button>
+                      <button type="button" onClick={() => act("logout")}>
+                        Sign out
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <button className="primary" disabled={acting || saving || !!waiting}>
+                    Continue
+                  </button>
+                )}
               </>
             )}
-            {error && <small role="alert">{error}</small>}
-            {state ? (
-              <button type="button" onClick={() => act("logout")}>
-                Sign out
-              </button>
-            ) : (
-              <div className="chips">
-                {panel !== "login" && (
-                  <button type="button" onClick={() => show("login")}>
-                    Sign in
+            {panel !== "profile" && (
+              <>
+                {error && <small role="alert">{error}</small>}
+                {state ? (
+                  <button type="button" onClick={() => act("logout")}>
+                    Sign out
                   </button>
+                ) : (
+                  <div className="chips">
+                    {panel !== "login" && (
+                      <button type="button" onClick={() => show("login")}>
+                        Sign in
+                      </button>
+                    )}
+                    {panel !== "signup" && (
+                      <button type="button" onClick={() => show("signup")}>
+                        Create account
+                      </button>
+                    )}
+                  </div>
                 )}
-                {panel !== "signup" && (
-                  <button type="button" onClick={() => show("signup")}>
-                    Create account
-                  </button>
-                )}
-              </div>
+              </>
             )}
           </form>
         </div>

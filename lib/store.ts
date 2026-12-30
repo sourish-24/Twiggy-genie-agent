@@ -226,6 +226,14 @@ function checkedState(row: any, access: Access): State {
   if (state.group && state.group.expires <= Date.now()) delete state.group;
   return state;
 }
+export async function readEmail(token: string): Promise<string | null> {
+  await ready();
+  const key = digest(token);
+  const row = pg
+    ? (await pg`SELECT email FROM twiggy_users WHERE token=${key}`)[0]
+    : local!.prepare("SELECT email FROM twiggy_users WHERE token=?").get(key);
+  return row?.email ? String(row.email) : null;
+}
 export async function readState<T>(
   token: Access,
   fn: (s: State) => T,
