@@ -72,6 +72,8 @@ export type State = {
   memory?: { summary: string; throughIndex: number };
   suggestions?: (Suggestions | null)[];
   pendingChoice?: import("./requests").PendingChoice;
+  pendingPlan?: import("./edit-plan").PendingPlan;
+  lastTasks?: import("./tasks").TaskRow[];
   pendingQuantity?: { revision: number; quantity: number; max_total?: number };
   pendingRemoval?: {
     revision: number;
@@ -94,6 +96,7 @@ export type Turn = {
     history: string[];
     lastShown?: Suggestions;
     pendingChoice?: State["pendingChoice"];
+    pendingPlan?: State["pendingPlan"];
     pendingRemoval?: State["pendingRemoval"];
     pendingQuantity?: State["pendingQuantity"];
     shares?: import("./group").HostGroup["members"];
@@ -107,6 +110,7 @@ export type Turn = {
     order?: Order;
   };
   steps: Record<string, unknown>;
+  tasks?: State["lastTasks"];
   answer?: string;
 };
 type Order = {

@@ -2,14 +2,20 @@
 
 Use one public GitHub repository, one Railway service, one Vercel project and the existing Neon database. Both hosts build the same commit from the repository root. No additional database or schema reset is required.
 
-## 1. GitHub
+## 1. GitHub and local release checks
 
-Review the staged files with `git diff --cached --stat`. Keep .env, .neon, SQLite files, provider keys, tokens and deployment metadata out of Git. Rotate any credentials that have been disclosed. The brief requires a new public repository created after 21 December at midnight.
+[The public repository](https://github.com/sourish-24/Twiggy-genie-agent) already exists and both hosts use `main`. Review `git status --short` and `git diff --cached --stat` before release. Include the planner, edit executor, task model, checklist component and regression tests alongside the modified handlers. Check that the [current report](reports/planner.md) and its [redacted trace](reports/planner.json) are available. Keep local credentials, databases and deployment metadata out of Git.
+
+Run these checks with `BACKEND_ORIGIN` unset and OpenAI configured on the server. The simulator uses a temporary SQLite database and incurs model charges. Review each miss in [the implementation plan](IMPLEMENTATION_PLAN.md#what-needs-work) before deciding to release.
 
 ```powershell
-git commit -m "Prepare Twiggy Genie for Vercel and Railway"
-gh repo create twiggy-genie --public --source=. --remote=origin --push
+npm test
+node --test scripts/hidden/harness.test.mjs
+npm run build
+npm run eval:hidden
 ```
+
+**Verification on 30 December 2026.** The public homepage, guest login, health check, two-client MCP script and Inspector discovery and cart read passed. A phone-sized guest added a dish to a live group, the host saw the new total and closing sharing preserved both lines. These checks cover the public release. The planner, checklist and cost measurements in the README were tested on the local production build.
 
 ## 2. Railway backend
 
@@ -51,23 +57,26 @@ The frontend builds only .tsx and .jsx pages. Keep HTTP handlers in route.ts. Th
 Use the **Vercel production URL** below. The scripts create fresh test accounts and simulated orders. The full commerce test takes about two minutes. The eval uses model credits.
 
 ```powershell
-$url = 'https://your-project.vercel.app'
+$url = 'https://twiggy-genie-agent-gilt.vercel.app'
 Invoke-RestMethod "$url/api/health"
 npm run test:mcp -- $url
 npm run test:chat -- $url
 npm run test:m2 -- $url
+node scripts/conversation.mjs $url
 npm run eval -- $url
 ```
 
+- Verify the frontend and backend release revisions. In a fresh Bengaluru guest session, add Jeera Rice from Tadka Cafe 73 (`D1806`). Ask “Remove Jeera Rice and add two ₹272 Dal Makhani”. Watch the four rows update above Activity. Expect one `set_cart_items` call, a ₹544 preview and no placement. Reload on mobile to check the saved rows. Clear chat should remove the checklist and preserve the cart.
+- Repeat from a fresh rice cart with an unavailable ₹999 variant. Confirm no write. With two rice lines, answer the clarification and check only the intended portion changes. Retry a turn with its original ID and verify there is no extra quantity. Recheck diet, budget and guest portions. Track unresolved cases in [the release checklist](IMPLEMENTATION_PLAN.md#delivery-tracker).
 - In incognito, open the production URL, try guest chat, add a dish, reload, share a group link with another session, check both portions and follow an order. Confirm SSE and chat stream through the hosted proxy.
 - Use [README token instructions](README.md) at the production origin. Verify Streamable HTTP at `$url/mcp` with MCP Inspector, Cursor or Claude Desktop. Confirm unauthenticated access fails. Check the direct Railway endpoint separately if the proxy fails.
-- Record live results, provider usage and actual pricing in README. Flag unavailable costs. Record the public links and verify them before submission. Set provider spending alerts and monitor public signup, demo, eval and chat traffic. The application does not enforce per-user rate limits.
+- Keep the hosted first-reply diagnostic separate from the local end-to-end simulator. The latter starts its own loopback server. Record the provider, measured tokens and pricing assumptions with each published evaluation. Record the public links and verify them before submission. Set provider spending alerts and monitor public signup, demo, eval and chat traffic. The application does not enforce per-user rate limits.
 - Keep the production services and database available through 31 January. To roll back, redeploy a previously verified commit on both hosts and repeat the checks. Do not reset Neon.
 
 ## Three-line submission draft
 
-Twiggy Genie helps people find suitable food, edit a shared cart and approve a simulated order in chat or through MCP.
+I built Twiggy Genie to help people find food, share a cart and approve simulated orders in chat or through MCP.
 
-Next.js on Vercel forwards requests to Railway, where typed MCP tools enforce safety and checkout rules against Neon PostgreSQL.
+Genie plans edits and shows each step. My Next.js server checks the whole cart through MCP before saving changes and asking for approval.
 
-Next I would improve no-match suggestions, add usage limits and measure cost per successful order.
+Next I’d improve exact-name matching for replacements, expand language coverage and add per-user rate limits.

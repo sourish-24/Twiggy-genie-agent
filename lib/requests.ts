@@ -1,12 +1,14 @@
 import type { State, Suggestions, Turn } from "./store";
 import catalogue from "../twiggy_genie_v1/dishes.json";
 import type { EditedCart } from "./sides";
+import type { Checklist } from "./tasks";
 
 type Dish = Suggestions["choices"][number];
 type RequestItem = {
   query: string;
   quantity: number;
   dish_id?: string | null;
+  unit_price?: number | null;
   candidates?: string[];
 };
 type Request = {
@@ -215,6 +217,7 @@ export async function applyRequest(
   afterEdit: (cart: EditedCart) => Promise<string>,
   remember: (choice: PendingChoice) => void,
   onBudgetExceeded?: (pending: PendingLimit) => string,
+  checklist?: { progress: Checklist; followUp?: string },
 ) {
   const cart: (Dish & { quantity: number })[] = snapshot.cart.items;
   const cards = snapshot.lastShown?.choices ?? [];
@@ -239,19 +242,48 @@ export async function applyRequest(
       exclude: [...(limits?.exclude ?? []), ...(pending.limits?.exclude ?? [])],
     };
   }
-  const plan: { query: string; quantity: number; dish?: Dish }[] = [];
+  const plan: {
+    query: string;
+    quantity: number;
+    unit_price?: number | null;
+    dish?: Dish;
+  }[] = [];
   let useShown = false;
   const restaurants = new Set(cart.map((d) => d.restaurant_id));
   if (!request.items.length || request.items.length > 10)
     return "Which dishes should I add together (up to 10)?";
+  const progress = checklist?.progress;
+  progress?.plan([
+    ...request.items.map((item) => {
+      const name =
+        cards.find((d) => d.id === item.dish_id)?.name ||
+        item.query ||
+        "selected dish";
+      return (
+        "Check " +
+        item.quantity +
+        " × " +
+        name +
+        (item.unit_price ? " (₹" + item.unit_price + ")" : "")
+      );
+    }),
+    "Save cart changes",
+    checklist?.followUp
+      ? "Check the restaurant menu"
+      : "Review the updated order",
+  ]);
   for (const [position, item] of request.items.entries()) {
+    progress?.start(position);
     const query = item.query.trim().toLowerCase();
+    const rightPrice = (d: Dish) =>
+      item.unit_price == null || item.unit_price === d.price;
     const matches = (d: Dish) =>
-      d.name.toLowerCase() === query || base(d.name) === query;
+      rightPrice(d) &&
+      (d.name.toLowerCase() === query || base(d.name) === query);
     const existing = cart.filter(matches);
     const ids = item.dish_id != null ? [item.dish_id] : item.candidates;
     const candidates = ids
-      ? cards.filter((d) => ids.includes(d.id))
+      ? cards.filter((d) => ids.includes(d.id) && rightPrice(d))
       : request.correction && existing.length
         ? existing
         : cards.filter(matches);
@@ -289,8 +321,15 @@ export async function applyRequest(
       restaurants.add(dish.restaurant_id);
       if (cards.some((c) => c.id === dish.id)) useShown = true;
     }
-    plan.push({ query, quantity: item.quantity, dish });
+    plan.push({
+      query,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+      dish,
+    });
+    progress?.done();
   }
+  progress?.followTools();
   if (restaurants.size > 1)
     return "These dishes are from different restaurants. Which restaurant should I use for this cart?";
   const constraints = useShown ? snapshot.lastShown?.constraints : undefined;
@@ -325,7 +364,11 @@ export async function applyRequest(
         missing.map(
           (p) =>
             menu.dishes
-              .filter((d) => d.name.toLowerCase().includes(p.query))
+              .filter(
+                (d) =>
+                  d.name.toLowerCase().includes(p.query) &&
+                  (p.unit_price == null || d.price === p.unit_price),
+              )
               .sort((a, b) => a.price - b.price || b.rating - a.rating)[0],
         ),
       )
@@ -342,9 +385,11 @@ export async function applyRequest(
   const items = plan.map((p) => {
     const dish_id = p.dish!.id;
     const current = cart.find((d) => d.id === dish_id)?.quantity ?? 0;
+    const guests =
+      snapshot.shares?.reduce((n, m) => n + (m.items[dish_id] ?? 0), 0) ?? 0;
     return {
       dish_id,
-      quantity: p.quantity + (request.correction ? 0 : current),
+      quantity: p.quantity + (request.correction ? guests : current),
     };
   });
   if (new Set(items.map((i) => i.dish_id)).size !== items.length)

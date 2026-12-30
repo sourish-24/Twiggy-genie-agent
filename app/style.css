@@ -35,6 +35,16 @@
   width: 0;
   height: 0;
 }
+html:has(main),
+body:has(main) {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body:has(main) {
+  display: flex;
+  flex-direction: column;
+}
 body {
   margin: 0;
   background: #171717;
@@ -116,6 +126,7 @@ strong,
 }
 header {
   height: 76px;
+  flex-shrink: 0;
   padding: 0 4vw;
   border-bottom: 1px solid #333;
   gap: 24px;
@@ -170,7 +181,8 @@ main {
   display: grid;
   grid-template-columns: 1fr 1px var(--cart-width);
   grid-template-rows: minmax(0, 1fr);
-  height: calc(100dvh - 76px);
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 .cart-resizer {
@@ -207,7 +219,7 @@ body.resizing {
   cursor: col-resize;
   user-select: none;
 }
-section {
+main > section {
   display: flex;
   flex-direction: column;
   padding: 0 0 32px;
@@ -219,12 +231,13 @@ article {
   height: 0;
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 28px max(5%, calc((100% - 780px) / 2));
   width: 100%;
   margin: 0;
 }
-section > p,
-section > button {
+main > section > p,
+main > section > button {
   width: min(780px, calc(100% - 10%));
   margin-inline: auto;
 }
@@ -302,6 +315,7 @@ aside {
   padding: 30px 24px;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .cart-title {
   position: relative;
@@ -514,7 +528,7 @@ aside {
 .dish-card .grow { min-width: 0; overflow-wrap: anywhere; }
 .dish-number { font-size: 13px; font-weight: normal; margin-right: 4px; }
 .chat-menu input { width: 100%; }
-.menu-results { max-height: min(54dvh, 540px); overflow-y: auto; padding-right: 4px; }
+.menu-results { max-height: min(54dvh, 540px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
 .reply { scroll-margin-top: 16px; }
 .cart-item {
   padding: 14px 16px;
@@ -719,6 +733,38 @@ aside > .cart-item:first-of-type {
 .mobile {
   display: none;
 }
+.status-boxes {
+  margin: 0 0 12px;
+}
+.response-head {
+  scroll-margin-top: 16px;
+}
+.task-list {
+  margin: 0 0 8px;
+  padding: 13px 16px;
+  border: 1px solid #383838;
+  border-radius: 16px;
+  background: #202020;
+  font-size: 14px;
+}
+.task-heading { display:flex; justify-content:space-between; font-weight:600; }
+.task-heading span { color:#bdbdbd; font-weight:400; font-size:13px; }
+.task-list ol { margin:10px 0 0; padding:0; }
+.task-list li { position:relative; display:flex; align-items:center; gap:10px; margin-top:8px; color:#bdbdbd; overflow-wrap:anywhere; }
+.task-box { flex:none; display:grid; place-items:center; width:16px; height:16px; border:1px solid #888; border-radius:5px; }
+.task-box svg { width:14px; height:14px; stroke-width:2.6; }
+.task-list [data-status=done] .task-box { background:#97e6b0; border-color:transparent; color:#123720; }
+.task-list [data-status=running] { color:#fafafa; }
+.task-list [data-status=running] .task-box { color:#9ec6ff; border:0; }
+.task-list [data-status=blocked], .task-list [data-status=failed] { color:#ffca8c; }
+.task-list li small { margin-left:auto; font-size:12px; flex:none; }
+.task-list li:is([data-status=done],[data-status=pending],[data-status=running]) small {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .task-list [data-status=running] .task-box { animation:task-spin 1s linear infinite; }
+}
+@keyframes task-spin { to { transform:rotate(360deg); } }
 .trace {
   color: #bdbdbd;
   font-size: 14px;
@@ -790,15 +836,15 @@ aside > .cart-item:first-of-type {
   header button:not(.icon) {
     padding: 8px;
   }
-  section {
+  main > section {
     padding: 0 0 16px;
   }
   article {
     padding: 20px 14px;
   }
   .composer,
-  section > p,
-  section > button {
+  main > section > p,
+  main > section > button {
     width: calc(100% - 28px);
   }
   .intro {

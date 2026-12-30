@@ -76,7 +76,10 @@ test("ambiguous cart removal waits for a price and preserves the requested quant
     );
   assert.match(await send("Remove one Jeera Rice"), /Which.*₹272.*₹409/);
   assert.deepEqual((await state()).cart, { D1806: 2, D1823: 2 });
-  assert.equal(await send("₹409"), "1 × Jeera Rice (Regular) removed from cart.");
+  assert.equal(
+    await send("₹409"),
+    "1 × Jeera Rice (Regular) removed from cart.",
+  );
   assert.equal((await state()).preview, undefined);
   assert.deepEqual((await state()).cart, { D1806: 2, D1823: 1 });
   await send("Remove Jeera Rice");
@@ -155,10 +158,7 @@ test("shared clarification counts my portions only and guest edits never change 
     /How many Jeera Rice should I remove\? \(you have 2\)/,
   );
   assert.match(await send("5"), /from 1 to 2/);
-  assert.equal(
-    await send("remove two"),
-    "2 × Jeera Rice removed from cart.",
-  );
+  assert.equal(await send("remove two"), "2 × Jeera Rice removed from cart.");
   assert.equal((await state()).preview, undefined);
   assert.equal((await state()).cart.D1806, 1);
   assert.equal(
@@ -168,7 +168,24 @@ test("shared clarification counts my portions only and guest edits never change 
   assert.deepEqual((await state()).cart, { D1806: 1, D1802: 1 });
 });
 
-test("compound edits and food exclusions cannot delete a cart line", async (t) => {
+test("a shared swap resolves both choices and keeps the guest’s portion", async (t) => {
+  const { send, state } = await sharedRice(t);
+  assert.match(
+    await send("remove jeera rice and add paratha"),
+    /Which jeera rice/,
+  );
+  assert.match(await send("272"), /Which paratha/);
+  assert.equal((await state()).cart.D1806, 2);
+  await send("409");
+  assert.deepEqual((await state()).cart, {
+    D1823: 1,
+    D1806: 1,
+    D1802: 1,
+    D1801: 1,
+  });
+});
+
+test("ambiguous edits and food exclusions cannot delete a cart line", async (t) => {
   const { send, state } = await sharedRice(t);
   const before = await state();
   assert.match(

@@ -3,7 +3,6 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { transact, type State, type Suggestions } from "./store";
 import { resolveRemoval, removalRoute } from "./removal";
 import {
-  interpret,
   selectDish,
   selectRemoval,
   providers,
@@ -11,6 +10,9 @@ import {
   type Attempt,
 } from "./models";
 import { beginTurn, type ExpectedState } from "./turn";
+import { Checklist, catalogueIntent, taskLabel } from "./tasks";
+import { executeEdits } from "./edit-plan";
+import { planTurn } from "./planner";
 import catalogue from "../twiggy_genie_v1/dishes.json";
 import {
   moreResults,
@@ -19,7 +21,12 @@ import {
   resultSummary,
   searchPage,
 } from "./results";
-import { alias, namedRestaurant, restrictions } from "./commerce";
+import {
+  alias,
+  allergenExclusions,
+  namedRestaurant,
+  restrictions,
+} from "./commerce";
 import { compact, modelContext } from "./memory";
 import {
   directRequest,
@@ -43,6 +50,26 @@ const names = [
   ...new Set(catalogue.map((d) => d.name.split(" (")[0].toLowerCase())),
 ].sort((a, b) => b.length - a.length);
 
+// Resolve an explicit dish/profile conflict before a model can offer to
+// disregard it. For mixed menus, commerce still checks each variant.
+function dishConflict(text: string, allergens: string[]) {
+  if (!allergens.length) return;
+  const dish = text
+    .replace(
+      /^(?:please )?(?:(?:order|add|get me|bring me|i want|i'd like) )?(?:an? |one |two |\d+ )?/,
+      "",
+    )
+    .replace(/[.!?]+$/, "")
+    .replace(/,? please$/, "");
+  if (!names.includes(dish)) return;
+  const variants = catalogue.filter(
+    (d) => d.name.toLowerCase().split(" (")[0] === dish,
+  );
+  return allergens
+    .map(alias)
+    .find((allergen) => variants.every((d) => d.allergens.includes(allergen)));
+}
+
 // A rejected category is a search exclusion, never a positive keyword or
 // an allergy. Only bypass interpretation for self-contained browse requests.
 function browseScope(text: string) {
@@ -55,10 +82,20 @@ function browseScope(text: string) {
     },
   );
   const broad =
-    /\b(?:anything|any (?:dish(?:es)?|items?|food|options?)|all (?:dishes|items|options))\b/.test(
+    /\b(?:what (?:else )?can i get|anything|any (?:dish(?:es)?|items?|food|options?)|all (?:dishes|items|options))\b/.test(
       positive,
     );
+  // A list of dietary filters is a browse request, never permission to
+  // choose and add a meal. Leave named dishes and compound requests alone.
+  const dietOnly =
+    /\b(?:veg|vegetarian|jain|non[- ]?veg)\b/.test(positive) ||
+    allergenExclusions(positive).length > 0;
   const remainder = positive
+    .replace(/\bwhat (?:else )?can i get\b/g, "")
+    .replace(
+      /\b(?:tree[ _-]nuts?|peanuts?|gluten|eggs?|dairy|shellfish|soy)[ -]free\b/g,
+      "",
+    )
     .replace(
       /\b(?:under|below|within|in)\s*₹?\s*\d+(?:,\d+)*(?:\s*(?:minutes?|mins?|rupees))?\b/g,
       "",
@@ -71,7 +108,7 @@ function browseScope(text: string) {
   return {
     positive,
     rejected: [...rejected],
-    simple: (broad || rejected.size > 0) && !remainder,
+    simple: (broad || dietOnly || rejected.size > 0) && !remainder,
   };
 }
 
@@ -154,6 +191,7 @@ export async function chat(
   let shown: string | undefined;
   let suggestions: Suggestions | undefined;
   let pendingChoice: PendingChoice | undefined;
+  let pendingPlan: State["pendingPlan"];
   let pendingQuantity: State["pendingQuantity"];
   let pendingRemoval: State["pendingRemoval"];
   let pendingLimit: PendingLimit | undefined;
@@ -169,6 +207,10 @@ export async function chat(
           );
         } catch {}
       }
+      const progress = new Checklist((tasks) => {
+        turn.reportTasks(tasks);
+        emit({ tasks });
+      });
       const report = (attempt: Attempt) => emit({ attempt });
       async function call(name: string, args: any = {}) {
         if (++calls > 8) throw Error("TOOL_LIMIT");
@@ -186,12 +228,17 @@ export async function chat(
           args.operation_id = await turn.step("id-" + key, async () =>
             crypto.randomUUID(),
           );
+        progress.beforeTool(name);
         const data = await turn.step(key, async () => {
           emit({ tool: name });
           const reply = await client.callTool({ name, arguments: args });
-          if (reply.isError) throw Error((reply.content as any)[0].text);
+          if (reply.isError) {
+            progress.toolError();
+            throw Error((reply.content as any)[0].text);
+          }
           return reply.structuredContent as any;
         });
+        progress.afterTool();
         if (data.revision !== undefined) revision = data.revision;
         if (data.confirmation_id) shown = data.confirmation_id;
         return data;
@@ -306,6 +353,7 @@ export async function chat(
             );
           } catch (error) {
             // The write is already committed. Do not invite a second addition on a menu failure.
+            progress.block();
             if ((error as Error).message === "TURN_SUPERSEDED") throw error;
             return (
               "Your cart was updated (₹" +
@@ -429,28 +477,88 @@ export async function chat(
           );
         }
         if (/^(checkout|preview|review order)$/.test(text)) return preview();
+        if (
+          !namedRestaurant(fullText) &&
+          /\b(?:from|at|menu of)\s+(?:the )?[\w'-]+ (?:house|hub|junction|darbar|point|cafe|express|corner|kitchen|co) \d+\b/i.test(
+            fullText,
+          )
+        ) {
+          emit({ outcome: "unavailable" });
+          return "I couldn’t find that restaurant in the catalogue. Would you like another restaurant?";
+        }
+        const conflict = dishConflict(fullText, snapshot.profile.allergens);
+        if (conflict) {
+          progress.plan(["Check dish allergens"]);
+          progress.start(0);
+          progress.block();
+          emit({ outcome: "allergen_conflict", allergen: conflict });
+          return (
+            "I can’t add that dish. Every listed variant contains " +
+            conflict.replaceAll("_", " ") +
+            ", which your profile excludes. Would you like a different dish?"
+          );
+        }
         const route = removalRoute(fullText);
         if (route.limit && overrideLimitPattern.test(fullText))
           return "There’s no pending price override. Which dish would you like to add?";
-        const removal = await resolveRemoval(
-          fullText,
-          snapshot,
-          (context, ids) =>
-            turn.step("removal", async () => {
-              if (!providers().length) return null;
-              emit({ activity: "Matching your cart items" });
-              try {
-                return await withFallback(
-                  (provider) => selectRemoval(provider, context, ids),
-                  report,
-                );
-              } catch (error) {
-                if ((error as Error).message === "PROVIDERS_UNAVAILABLE")
-                  return null;
-                throw error;
-              }
-            }),
+        const decision = await planTurn(
+          turn,
+          route,
+          browseScope(fullText).simple,
+          (activity) => emit({ activity }),
+          report,
         );
+        if (decision.kind === "question") {
+          if (decision.keepChoice) pendingPlan = snapshot.pendingPlan;
+          progress.plan(["Clarify your selection"]);
+          progress.start(0);
+          progress.block();
+          return decision.question;
+        }
+        if (decision.kind === "edit") {
+          return executeEdits(decision.input, snapshot, progress, {
+            call,
+            review: preview,
+            browse: afterEdit,
+            pause: (p) => {
+              pendingPlan = p;
+            },
+            budget: (p) => {
+              pendingLimit = p;
+              return budgetMessage(p);
+            },
+          });
+        }
+        const plan = decision.kind === "catalogue" ? decision.plan : undefined;
+        if (plan && !plan.tasks.some((t) => t.action === "add")) {
+          const first = plan.tasks[0];
+          progress.plan(
+            [
+              first.action === "search"
+                ? "Find matching dishes"
+                : taskLabel(first),
+            ],
+            false,
+          );
+        }
+        const removal = plan
+          ? undefined
+          : await resolveRemoval(fullText, snapshot, (context, ids) =>
+              turn.step("removal", async () => {
+                if (!providers().length) return null;
+                emit({ activity: "Matching your cart items" });
+                try {
+                  return await withFallback(
+                    (provider) => selectRemoval(provider, context, ids),
+                    report,
+                  );
+                } catch (error) {
+                  if ((error as Error).message === "PROVIDERS_UNAVAILABLE")
+                    return null;
+                  throw error;
+                }
+              }),
+            );
         if (removal) {
           if ("question" in removal) {
             pendingRemoval = removal.pending;
@@ -467,15 +575,12 @@ export async function chat(
             (edited.items.length ? "" : " Your cart is empty.")
           );
         }
-        if (/^(something nice|anything|food)[.!]?$/.test(text))
-          return "What kind of food are you craving?";
-        const quantityCommand = text.match(
-          /^(?:yes,?\s+but\s+)?make it (one|two|three|four|five|\d{1,3})(?: first)?(?:,?\s+(?:but )?(?:keep (?:the )?total )?(under|below|within)\s*₹?\s*(\d+(?:,\d+)*))?[.!]?$/,
-        );
-        const namedEdit = text.match(
-          /^make (?:the |my )?(.+?) (one|two|three|four|five|\d{1,3})(?: portions?)?(?:,? leave (?:the |my )?[\w ]+ alone)?[.!]?$/,
-        );
-        const count = quantityCommand?.[1] ?? namedEdit?.[2];
+        const namedEdit = plan
+          ? null
+          : text.match(
+              /^make (?:the |my )?(.+?) (one|two|three|four|five|\d{1,3})(?: portions?)?(?:,? leave (?:the |my )?[\w ]+ alone)?[.!]?$/,
+            );
+        const count = namedEdit?.[2];
         const requestedCount = count
           ? /^\d+$/.test(count)
             ? Number(count)
@@ -496,12 +601,12 @@ export async function chat(
         const replyLine = snapshot.pendingQuantity && resolveLine(text);
         const quantityLine =
           replyLine ??
-          (namedEdit && !quantityCommand
+          (namedEdit
             ? resolveLine(namedEdit[1])
             : items.length === 1
               ? items[0]
               : undefined);
-        if ((quantityCommand || namedEdit) && !quantityLine) {
+        if (namedEdit && !quantityLine) {
           if (
             items.length &&
             requestedCount != null &&
@@ -511,16 +616,14 @@ export async function chat(
             pendingQuantity = {
               revision,
               quantity: requestedCount,
-              max_total: quantityCommand?.[3]
-                ? parseAmount(quantityCommand[3]) -
-                  Number(quantityCommand[2] !== "within")
-                : undefined,
             };
           return "Which dish should I change?";
         }
-        const mildSwap = text.match(
-          /^(?:swap|replace) (.+?) (?:for|with) (?:something |a )?(?:less spicy|milder)(?:,? keep (?:my |the )?[\w ]+)?[.!]?$/,
-        );
+        const mildSwap = plan
+          ? null
+          : text.match(
+              /^(?:swap|replace) (.+?) (?:for|with) (?:something |a )?(?:less spicy|milder)(?:,? keep (?:my |the )?[\w ]+)?[.!]?$/,
+            );
         const swapLine =
           mildSwap && mildSwap[1] !== "it"
             ? resolveLine(mildSwap[1])
@@ -550,15 +653,12 @@ export async function chat(
             text,
           );
         const scope = browseScope(text);
-        const browse = scope.simple ? [] : browseTerms(scope.positive.trim());
+        const browse = scope.simple
+          ? []
+          : plan
+            ? undefined
+            : browseTerms(scope.positive.trim());
         const named = namedRestaurant(text);
-        if (
-          !named &&
-          /\b(?:from|at|menu of)\s+(?:the )?[\w'-]+ (?:house|hub|junction|darbar|point|cafe|express|corner|kitchen|co) \d+\b/i.test(
-            text,
-          )
-        )
-          return "I couldn’t find that restaurant in the catalogue. Would you like another restaurant?";
         if (named && active && named.id !== active.restaurant_id)
           return (
             "Your cart is from " +
@@ -593,7 +693,10 @@ export async function chat(
               ].includes(sideName),
             ));
         const direct =
-          replyLine || namedEdit || mildSwap
+          (plan && !snapshot.pendingChoice) ||
+          replyLine ||
+          namedEdit ||
+          mildSwap
             ? undefined
             : directRequest(
                 (sideReply ? "add " + sideName : text).replace(
@@ -609,48 +712,11 @@ export async function chat(
           pendingChoice = snapshot.pendingChoice;
           return direct;
         }
-        const context = modelContext(snapshot, mixed?.add ?? message);
-        const intent = await turn.step("intent", async () => {
-          if (
-            quantityCommand ||
-            namedEdit ||
-            replyLine ||
-            mildSwap ||
-            route.exclusion ||
-            route.mixed ||
-            browse ||
-            direct ||
-            categoryOnly ||
-            menuRequest ||
-            !providers().length
-          )
-            return null;
-          emit({ activity: "Identifying dishes and constraints" });
-          return withFallback(
-            (provider) => interpret(provider, JSON.stringify(context)),
-            report,
-          );
-        });
-        // The current planner cannot commit a removal and another action
-        // atomically. Never execute a partial interpretation of both.
-        if (route.mixed)
-          return "I haven’t changed your cart. Please send the removal and the other request separately. Which dish should I remove first?";
-        if (
-          intent?.override_price_limit &&
-          snapshot.pendingLimit &&
-          !snapshot.preview
-        ) {
-          emit({ activity: "Updating cart without previous price limit" });
-          return applyOverride(snapshot.pendingLimit);
-        }
+        const context = modelContext(snapshot, message);
+        const intent = plan ? catalogueIntent(plan) : null;
+        if (!intent && route.mixed)
+          return "Which dish should I replace, and what should take its place? I haven’t changed your cart.";
         const compound = intent?.action === "add_and_browse";
-        if (
-          compound &&
-          (!intent.items.length ||
-            !intent.any_of.length ||
-            !/\b(?:add|put|order|get me)\b/.test(text))
-        )
-          return "Which dish should I add before looking for more options?";
         const rejected = (value?: string | null) =>
           scope.rejected.some((term) => value?.toLowerCase().includes(term));
         const terms = compound
@@ -676,6 +742,7 @@ export async function chat(
           ? Number(rating)
           : (intent?.min_rating ?? undefined);
         const explicitOrder =
+          !plan &&
           !alternatives &&
           /^(?:please )?(?:order|add|get me|bring me)\b/.test(text);
         const hasCriteria =
@@ -712,11 +779,12 @@ export async function chat(
         }
         if (action === "preview") return preview();
         const quantity =
+          intent?.quantity ??
           (replyLine ? snapshot.pendingQuantity?.quantity : requestedCount) ??
           (Number(
             text.match(/\b(\d+)\b(?=\s+(?:paneer|chicken|portions))/)?.[1],
           ) ||
-            (/\b(two|do servings)\b/.test(text) ? 2 : (intent?.quantity ?? 1)));
+            (/\b(two|do servings)\b/.test(text) ? 2 : 1));
         const correction =
           !alternatives &&
           (!!intent?.correction || /^(?:i said|i meant)\b/.test(text));
@@ -738,6 +806,7 @@ export async function chat(
           return "I can’t match that to a displayed dish. Which card would you like?";
         }
         if (
+          !plan &&
           !direct &&
           !compound &&
           explicitOrder &&
@@ -751,6 +820,7 @@ export async function chat(
           (action === "order" || correction || explicitOrder) &&
           (compound ||
             referencesCard ||
+            requestedItems.some((item) => item.unit_price != null) ||
             requestedItems.length > 1 ||
             correction ||
             (requestedItems.length === 1 &&
@@ -765,17 +835,7 @@ export async function chat(
           ...new Set([
             ...requestedDiet.exclude,
             ...(route.exclusion ? [alias(route.exclusion)] : []),
-            ...[
-              "peanut",
-              "dairy",
-              "egg",
-              "soy",
-              "gluten",
-              "shellfish",
-              "tree_nut",
-            ].filter((x) =>
-              new RegExp("(?:no |without |allergic to )" + x).test(text),
-            ),
+            ...allergenExclusions(text),
           ]),
         ];
         const strictCap = text.match(
@@ -805,7 +865,9 @@ export async function chat(
             : intent?.max_price;
         const rupeeMatch =
           priceLimit?.[1] ??
-          (!selecting ? text.match(/₹\s*(\d+(?:,\d+)*)/)?.[1] : undefined);
+          (!selecting && !plan
+            ? text.match(/₹\s*(\d+(?:,\d+)*)/)?.[1]
+            : undefined);
         const max_price = strictCap
           ? parseAmount(strictCap[1]) - 1
           : (rupeeMatch ? parseAmount(rupeeMatch) : 0) ||
@@ -821,8 +883,7 @@ export async function chat(
         if (
           !direct &&
           !grouped &&
-          (quantityCommand ||
-            namedEdit ||
+          (namedEdit ||
             replyLine ||
             action === "quantity" ||
             /^make it/.test(text))
@@ -866,8 +927,7 @@ export async function chat(
           }
           return edited.items.length ? preview() : "Your cart is empty.";
         }
-        const swap =
-          !!mildSwap || action === "swap" || /swap|less spicy/.test(text);
+        const swap = !!mildSwap || (!plan && /swap|less spicy/.test(text));
         const query =
           mildSwap || scope.simple
             ? ""
@@ -897,7 +957,7 @@ export async function chat(
           (swap ||
             action === "order" ||
             explicitOrder ||
-            !!(query && /for (two|\d+)/.test(text)));
+            (!plan && !!(query && /for (two|\d+)/.test(text))));
         if (
           !direct &&
           !intent &&
@@ -943,8 +1003,20 @@ export async function chat(
               pendingLimit = { ...pending, browseAfter: followUp };
               return budgetMessage(pendingLimit);
             },
+            { progress, followUp },
           );
         }
+        if (ordering && plan)
+          progress.plan(
+            [
+              "Find matching dishes",
+              "Add to cart",
+              followUp
+                ? "Check the restaurant menu"
+                : "Review the updated order",
+            ],
+            false,
+          );
         // In a nonempty cart, a browse price normally describes the next
         // dish. Only an explicit whole-order amount creates a new cart cap.
         const totalRequested =
@@ -1112,11 +1184,28 @@ export async function chat(
         const answer =
           turn.answer ??
           (await run().catch((error) => {
+            // A policy rejection is a completed reply. Only interruptions
+            // should pause the turn and expose retry state.
+            if (
+              error.message === "ALLERGEN_CONFLICT" ||
+              error.message === "DIET_CONFLICT"
+            ) {
+              progress.block();
+              return error.message === "ALLERGEN_CONFLICT"
+                ? "That dish conflicts with your allergy restrictions."
+                : "That dish conflicts with your diet.";
+            }
             if (error.message === "UNKNOWN_ALLERGEN")
               return "I can only check peanut, tree nut, dairy, gluten, soy, egg and shellfish against this menu. I cannot verify this restriction.";
             throw error;
           }));
         if (!turn.answer) {
+          if (!progress.rows.length) {
+            progress.plan(["Review your request"]);
+            progress.start(0);
+            progress.done();
+          }
+          progress.finish();
           if (shown) emit({ activity: "Requesting your confirmation" });
           const job = await turn.finish(
             answer,
@@ -1126,14 +1215,17 @@ export async function chat(
             pendingLimit,
             pendingRemoval,
             pendingQuantity,
+            pendingPlan,
           );
           if (job && defer && !moreResults.test(message.trim()))
             defer(async () => {
               await compact(token, job);
             });
         }
+        if (turn.answer && turn.tasks) emit({ tasks: turn.tasks });
         for (const word of answer.split(/(?<=\s)/)) emit({ text: word });
       } catch (e) {
+        progress.fail();
         const code = (e as Error).message;
         await turn.pause().catch(() => {});
         const info: Record<string, string> = {
@@ -1150,9 +1242,6 @@ export async function chat(
             "That restaurant is closed or outside your delivery city.",
           DIFFERENT_RESTAURANT:
             "Your cart contains items from another restaurant. Please remove them before switching.",
-          ALLERGEN_CONFLICT:
-            "That dish conflicts with your allergy restrictions.",
-          DIET_CONFLICT: "That dish conflicts with your diet.",
           EMPTY_CART: "Your cart is empty. What would you like to eat?",
         };
         emit({

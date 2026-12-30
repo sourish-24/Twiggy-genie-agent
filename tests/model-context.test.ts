@@ -57,18 +57,45 @@ test("model resolves a multi-item request with shown cards and compacts after st
         name === "remember"
           ? { notes: ["Prefers spicy dishes", "Often asks for suggestions"] }
           : {
-              action: mixed ? "add_and_browse" : "order",
+              override_price_limit: false,
               any_of: mixed ? ["paratha", "roti"] : [],
               query: "",
               cuisine: null,
               min_rating: null,
               quantity: null,
               correction: false,
-              items: mixed
-                ? [{ dish_id: "D1817", quantity: 1 }]
+              tasks: mixed
+                ? [
+                    {
+                      action: "add",
+                      query: "",
+                      dish_id: "D1817",
+                      quantity: 1,
+                      unit_price: null,
+                    },
+                    {
+                      action: "search",
+                      query: "",
+                      dish_id: null,
+                      quantity: null,
+                      unit_price: null,
+                    },
+                  ]
                 : [
-                    { dish_id: selectedId, quantity: 2 },
-                    { query: "Kadai Paneer", dish_id: "D1815", quantity: 1 },
+                    {
+                      action: "add",
+                      query: "",
+                      dish_id: selectedId,
+                      quantity: 2,
+                      unit_price: null,
+                    },
+                    {
+                      action: "add",
+                      query: "Kadai Paneer",
+                      dish_id: "D1815",
+                      quantity: 1,
+                      unit_price: null,
+                    },
                   ],
               max_price: null,
               max_eta: null,
@@ -121,6 +148,11 @@ test("model resolves a multi-item request with shown cards and compacts after st
   assert.equal(context.last_shown[0].restaurant, "Tadka Cafe 73");
   assert.equal(context.last_shown[0].veg_type, "veg");
   assert.match(stream, /preview_order/);
+  const checklist = await readState(token, (s) => s.lastTasks);
+  assert.equal(checklist?.length, 4);
+  assert.match(checklist![0].label, /2 × Jeera Rice/);
+  assert.match(checklist![1].label, /Kadai Paneer/);
+  assert.ok(checklist?.every((row) => row.status === "done"));
   assert.deepEqual(await readState(token, (s) => s.cart), {
     D1806: 2,
     D1815: 1,

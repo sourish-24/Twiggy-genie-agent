@@ -17,6 +17,8 @@ export function clearChat(s: State) {
   delete s.conversationId;
   delete s.suggestions;
   delete s.pendingChoice;
+  delete s.pendingPlan;
+  delete s.lastTasks;
   delete s.pendingRemoval;
   delete s.pendingQuantity;
   delete s.lastAddedId;
@@ -73,6 +75,7 @@ export async function beginTurn(
       snapshot: {
         profile: s.profile,
         cart: execute(s, "view_cart", {}),
+        pendingPlan: s.pendingPlan,
         pendingRemoval: s.pendingRemoval,
         pendingQuantity:
           s.pendingQuantity?.revision === s.revision
@@ -92,9 +95,11 @@ export async function beginTurn(
     s.turns[id] = next;
     return next;
   });
+  let tasks = turn.tasks;
   function save<T>(fn: (state: State, current: Turn) => T) {
     return transact(token, (s) => {
       if (s.activeTurn?.lease !== lease) throw Error("TURN_SUPERSEDED");
+      s.turns![id].tasks = tasks;
       return fn(s, s.turns![id]);
     });
   }
@@ -112,6 +117,9 @@ export async function beginTurn(
     id,
     ...turn,
     step,
+    reportTasks(rows: State["lastTasks"]) {
+      tasks = rows;
+    },
     async finish(
       answer: string,
       shown?: string,
@@ -120,6 +128,7 @@ export async function beginTurn(
       pendingLimit?: State["pendingLimit"],
       pendingRemoval?: State["pendingRemoval"],
       pendingQuantity?: State["pendingQuantity"],
+      pendingPlan?: State["pendingPlan"],
     ) {
       return save((s, current) => {
         if (shown && s.preview?.id !== shown) throw Error("CART_CHANGED");
@@ -128,6 +137,8 @@ export async function beginTurn(
         s.pendingLimit = pendingLimit;
         s.pendingRemoval = pendingRemoval;
         s.pendingQuantity = pendingQuantity;
+        s.pendingPlan = pendingPlan;
+        s.lastTasks = tasks;
         const previous =
           s.suggestions ?? Array(s.history.length / 2).fill(null);
         s.conversationId ??= crypto.randomUUID();

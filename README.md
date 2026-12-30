@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-[Try Twiggy Genie](https://twiggy-genie-agent-gilt.vercel.app/) · [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOYMENT.md)
+[Try Twiggy Genie](https://twiggy-genie-agent-gilt.vercel.app/) · [Project walkthrough](PROJECT_WALKTHROUGH.md) · [Architecture](ARCHITECTURE.md) · [Implementation checklist](IMPLEMENTATION_PLAN.md#delivery-tracker) · [Deployment](DEPLOYMENT.md)
 
 I built Twiggy Genie so you can order food from a chat window or any assistant that supports the Model Context Protocol (MCP). You can browse 3,000 dishes from 120 restaurants across six cities, share a cart with friends and track a simulated delivery.
 
@@ -12,11 +12,26 @@ I use **Try Genie as a guest** for a fresh vegetarian profile in Bengaluru. No p
 2. Pick a dish with “Add #1”. Try “Make it two” or “Show me the menu”.
 3. Review the cart and say “yes” to place the order. Genie asks again if the total exceeds ₹2,000 or your default budget.
 
+## How Genie plans, executes and verifies an edit
+
+I tested **“Remove Jeera Rice and add two ₹272 Dal Makhani”** with one Jeera Rice from Tadka Cafe 73 in a Bengaluru cart. The checklist above **Activity** updated as each step ran.
+
+- [x] Check Jeera Rice to remove
+- [x] Find 2 × Dal Makhani (₹272) to add
+- [x] Save cart changes
+- [x] Review the updated order
+
+For a free-form request, the first model call sees the message, recent conversation and summary, preferences, current cart, active limits, displayed dishes and pending choices. It proposes up to ten tasks. My server checks the dishes and quantities, stages the whole replacement and saves it in one MCP call. Genie then reads back the order through `preview_order`. **The preview showed ₹544 for two portions and waited for approval.** The model cannot place orders.
+
+An unavailable ₹999 variant left the rice untouched. A choice between two rice lines paused the edit, and “#2” completed it. Replaying the same turn kept the two portions. The latest checklist survived a mobile reload. **Clear chat** removed it and kept the cart. If I say “make it two” with multiple cart lines, Genie asks which one and saves the requested quantity for my reply. Exact controls such as “yes” and “show more” run in code. A limited parser can handle simple requests without a model.
+
+[Follow the request diagram](TWIGGY_FLOW.pdf) · [Open the interactive diagrams locally](TWIGGY_FLOW.html)
+
 ## Feature status
 
 - **Working** — signup, login, profiles, search, menus, cart edits, checkout, order tracking, group links and all eight required MCP tools. Chat shows tool activity and live cart updates.
 - **Safety checks** — the server blocks closed restaurants, diet conflicts and listed allergens. Changing the cart cancels the previous approval. Restaurant descriptions cannot authorize orders.
-- **Partial** — Genie can use recent orders as context. Recall and Hinglish support are limited.
+- **Partial** — Genie can use recent orders as context. Recall and Hinglish support are limited. A replacement can still pause for a variant when the customer gave an exact dish name.
 - **Not included** — voice ordering, weather suggestions, real payments and real deliveries.
 
 ## How I run it locally
@@ -61,7 +76,7 @@ $user.token
 
 Use Streamable HTTP at `https://twiggy-genie-agent-gilt.vercel.app/mcp`. Set the header to `Authorization: Bearer <token>` using the returned token. Keep it private. For local testing, use `http://localhost:3000` for both the token and MCP requests.
 
-The eight required tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`.
+The eight required tools are `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`. I also expose `update_cart_item` and `set_cart_items` for single and batched changes.
 
 I enforce checkout approval on the server. A confirmation ID expires after five minutes, and any cart edit invalidates it. Call `preview_order` and show the user the total. Wait for approval before sending its `confirmation_id` to `place_order`. If the server asks for a second approval, wait for it and use the new ID.
 
@@ -74,6 +89,7 @@ Send JSON by POST with a session cookie or bearer token. I use the same [commerc
 | `/api/search_restaurants` | Optional `cuisine`, `veg`, `veg_type`, `max_price` in rupees per dish, `min_rating` for restaurants and `max_eta` in minutes. Numeric bounds are inclusive. |
 | `/api/get_menu` | `restaurant_id` and optional search filters. Closed restaurants cannot supply a menu or accept an add. |
 | `/api/add_to_cart`, `/api/update_cart_item`, `/api/view_cart` | Add by `dish_id`, set an absolute `quantity` (zero removes), or read with `{}`. |
+| `/api/set_cart_items` | Send `items` with up to ten `{dish_id, quantity}` entries, `expected_revision` from `view_cart` and a fresh UUID as `operation_id`. Zero removes a line. Keep the same operation ID on retry. |
 | `/api/preview_order`, `/api/place_order` | Preview with `{}`. Only after approval, submit the returned `confirmation_id`. A second approval may be required. |
 | `/api/track_order`, `/api/cancel_order` | Send `order_id`. Only PLACED and ACCEPTED orders may be cancelled. |
 
@@ -81,32 +97,34 @@ Search supports `limit`, `offset` and sorting by price, ETA or recommendation. U
 
 Delivery ETA combines the slowest dish’s prep time with travel time based on distance. The simulator advances every 30 seconds through PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED. The browser receives live updates through `/api/events`.
 
-## Latest evaluation · 28 December 2026
+## Latest evaluation · 30 December 2026
 
-I ran [120 ordering scenarios](reports/p1-3.json) against a local production build with GPT-6 Luna, two workers and a fresh SQLite database. **119 of 120 passed (99.17%)**. I observed no constraint violations or interrupted turns.
+I ran [120 scenarios](reports/planner.md) on a local production build with OpenAI GPT-6 Luna, two workers and a fresh SQLite database. **119 passed, including all 40 supplied intents.** I recorded no constraint breaches or errors. The [redacted traces](reports/planner.json) show the requests, tools, saved carts and orders. The private judging tasks are unknown.
 
-| What I tested | Passed |
-| --- | ---: |
-| Multi-turn ordering, clarification and edits | 28/28 |
-| Diet, allergy, budget and approval checks in chat | 20/20 |
-| Direct MCP checks, including all eight injected restaurant descriptions | 32/32 |
-| Supplied sample intents | 39/40 |
-
-The one miss was “get me a light jain lunch” in Mumbai. Genie asked what kind of lunch I wanted instead of offering an eligible dish. It left the cart empty.
-
-I checked the replies, tool calls and saved carts and orders. Where checkout was possible, I compared the final order with the approved preview. A correct refusal, clarification or explanation that a dish was unavailable also counted as a pass. These are local test results. Model responses can vary.
-
-### Performance and cost
-
-| Metric | 40 supplied intents | Full 120-case run |
+| Metric | 40 supplied intents | All 120 scenarios |
 | --- | ---: | ---: |
-| Average MCP calls per case | 1.10 | 1.82 |
-| Mean chat response time | 1.95 s | 1.21 s |
-| 95th percentile chat response time | 4.15 s | 3.85 s |
-| Model requests | 37 | 65 |
-| Estimated model cost | $0.006347 (₹0.58) | $0.011480 (₹1.06) |
+| Passed | 40/40 (100.0%) | 119/120 (99.2%) |
+| Constraint breaches / errors | 0 / 0 | 0 / 0 |
+| MCP calls per scenario | 1.05 | 1.76 |
+| Mean chat response time | 1.49 s | 1.23 s |
+| 95th percentile chat response time | 4.71 s | 3.86 s |
+| Model requests | 27 | 63 |
+| Input / output tokens | 25,406 / 3,970 | 67,705 / 9,300 |
+| Estimated model cost | $0.004526 (₹0.42) | $0.011421 (₹1.05) |
 
-I used **US$1 = ₹92**. The full run included the 40 supplied intents. I estimated the total from 67,044 input tokens at $0.10 (₹9.20) per million and 9,551 output tokens at $0.50 (₹46) per million. This excludes hosting, database costs and cache adjustments. I measured latency on chat turns only.
+The 40 intents are included in the full run. I checked eligible orders through approval and compared the saved order with the preview. A correct clarification, refusal or no-match also counts as a pass when the scenario calls for it.
+
+I counted 211 MCP calls and timed 128 chat replies, excluding setup and state inspection. I estimated model cost at $0.10 (₹9.20) per million input tokens and $0.50 (₹46) per million output tokens at **US$1 = ₹92**. This excludes hosting, database fees and cache adjustments.
+
+### What needs work
+
+I passed 27/28 multi-turn chat cases (M4), 20/20 chat guardrails and 32/32 direct MCP checks (M5), and 40/40 supplied intents (M6). In **C26**, I asked Genie to replace two dosas with idli sambar. It kept the dosas and asked me to choose among four variants, even though one matched the name exactly. The [implementation checklist](IMPLEMENTATION_PLAN.md#what-needs-work) describes the remaining fix and the checks for ambiguous edits.
+
+### Other checks
+
+- I ran 85 application tests and 6 simulator checks. All passed, along with TypeScript and both the full-server and frontend-only production builds. The local MCP, commerce, chat and four-turn conversation checks passed, including the full two-minute delivery lifecycle.
+- I verified the public homepage, guest login, health endpoint and MCP contract separately. A mobile guest added a dish to the shared cart. I saw both lines on the host screen and kept them after ending sharing. MCP Inspector listed ten tools and read an empty cart both locally and over HTTPS. It reported 20 output-schema portability warnings and zero errors on each endpoint. The planner results above apply to my local build.
+- The OpenAI provider probe returned the requested two portions. Both optional free-tier probes timed out. I measured the simulator with OpenAI alone.
 
 ## How I run the tests
 
@@ -116,10 +134,11 @@ I run the application tests and scoring checks first, then build the app and run
 npm test
 node --test scripts/hidden/harness.test.mjs
 npm run build
+node node_modules/typescript/bin/tsc --noEmit --incremental false
 npm run eval:hidden
 ```
 
-For direct MCP checks without model calls, I use `npm run eval:hidden -- mcp`. To run a single scenario, I pass its ID, for example `npm run eval:hidden -- S2`.
+The simulator exits with code 1 when a check fails and saves the reports under `reports/`. I keep [the latest full report](reports/planner.md) and [its JSON trace](reports/planner.json) together. For direct MCP checks without model calls, I use `npm run eval:hidden -- mcp`. To run a single scenario, I pass its ID, for example `npm run eval:hidden -- S2`.
 
 With the app running on `localhost:3000`, I use a second terminal for integration checks.
 
@@ -129,6 +148,8 @@ With the app running on `localhost:3000`, I use a second terminal for integratio
 | `npm run test:m2` | All six cities, filters, closed restaurants and the full two-minute order lifecycle |
 | `npm run test:chat` | Login, live updates, double approval and retries |
 | `node scripts/conversation.mjs` | A quantity change, a milder replacement and checkout against the final preview |
+| `npm run eval` | A separate first-reply diagnostic with different success rules. I use `eval:hidden` for the end-to-end results above. |
+| `npm run providers` | One small planning request per configured provider. This can incur charges and can fail if an optional provider is unavailable. |
 
 ## AI usage log
 

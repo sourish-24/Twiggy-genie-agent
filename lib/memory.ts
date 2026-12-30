@@ -120,7 +120,13 @@ export function modelContext(s: Turn["snapshot"], message: string) {
     cart: {
       restaurant_id: s.cart.items[0]?.restaurant_id,
       restaurant: s.cart.items[0]?.restaurant,
-      items: s.cart.items.map(orderLine),
+      items: s.cart.items.map((dish: Parameters<typeof orderLine>[0]) => ({
+        ...orderLine(dish),
+        my_quantity:
+          dish.quantity -
+          (s.shares ?? []).reduce((n, m) => n + (m.items[dish.id] ?? 0), 0),
+      })),
+      last_added_id: s.lastAddedId,
       total: s.cart.total,
       eta: s.cart.eta,
     },
@@ -139,6 +145,14 @@ export function modelContext(s: Turn["snapshot"], message: string) {
       )
       .slice(0, 12),
     shown_limits: s.lastShown?.constraints,
+    pending_edit:
+      s.pendingPlan && s.pendingPlan.revision === s.cart.revision
+        ? {
+            tasks: s.pendingPlan.plan.tasks,
+            awaiting: s.pendingPlan.plan.tasks[s.pendingPlan.position],
+            choices: s.pendingPlan.choices,
+          }
+        : null,
     pending_choice_ids: s.pendingChoice?.ids,
     pending_quantity:
       s.pendingChoice?.request.items[s.pendingChoice.position]?.quantity,

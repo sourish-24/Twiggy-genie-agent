@@ -25,7 +25,12 @@ const filters = {
       "Apply the existing cart price and ETA limits when planning a cart edit. Omit for fresh browsing.",
     ),
   query: z.string().optional(),
-  cuisine: z.string().optional(),
+  cuisine: z
+    .string()
+    .optional()
+    .describe(
+      "Restaurant cuisine, e.g. North Indian. For Jain food set jain=true and omit cuisine unless a separate cuisine was requested.",
+    ),
   exclude_terms: z
     .array(z.string().trim().min(1).max(100))
     .max(12)
@@ -40,7 +45,10 @@ const filters = {
     .describe(
       "Only return dishes of this exact type, within profile restrictions.",
     ),
-  jain: z.boolean().optional(),
+  jain: z
+    .boolean()
+    .optional()
+    .describe("Require vegetarian dishes marked Jain-friendly."),
   min_rating: z
     .number()
     .min(0)
@@ -130,7 +138,7 @@ export const schemas: Record<string, z.ZodObject<any>> = {
     exclude: filters.exclude,
     items: z
       .array(
-        z.object({ dish_id: id, quantity: z.number().int().min(1).max(100) }),
+        z.object({ dish_id: id, quantity: z.number().int().min(0).max(100) }),
       )
       .min(1)
       .max(10),
@@ -147,9 +155,10 @@ export const descriptions: Record<string, string> = {
   add_to_cart: "Add a dish after checking profile restrictions.",
   update_cart_item:
     "Set absolute quantity, zero to remove, or replace a cart line.",
-  view_cart: "Read current cart and total.",
+  view_cart:
+    "Read current lines, quantities, total and revision. If an edit could refer to several lines, ask which one before changing the cart.",
   set_cart_items:
-    "Set absolute quantities for listed dishes together, preserving other lines. Requires current cart revision and a unique operation ID.",
+    "Apply resolved edits together using absolute quantities. Zero removes a line. Ask for clarification before sending ambiguous edits. Use the current revision and reuse the operation ID only on retry.",
   preview_order: "Show the complete cart and ask for yes before placement.",
   place_order:
     "Only after explicit user approval. If another confirmation is returned ask again and use the new ID.",
@@ -172,6 +181,17 @@ export const alias = (s: string) =>
     }) as Record<string, string>
   )[s.toLowerCase().replace(/[ -]/g, "_")] ||
   s.toLowerCase().replace(/[ -]/g, "_");
+
+// Extract explicit exclusions independently of the model. Keep the same
+// interpretation for a new search, a card selection and a later cart edit.
+export function allergenExclusions(text: string) {
+  return Array.from(
+    text.matchAll(
+      /\b(?:(?:no|without|allergic to|avoid) (tree[ _-]nuts?|peanuts?|gluten|eggs?|dairy|shellfish|soy)|(tree[ _-]nuts?|peanuts?|gluten|eggs?|dairy|shellfish|soy)[ -]free)\b/gi,
+    ),
+    (match) => alias(match[1] ?? match[2]),
+  );
+}
 
 // Models sometimes combine diet labels and allergen names in their exclusions.
 export function restrictions(exclusions: string[]) {
@@ -645,8 +665,13 @@ export function execute(
       for (const line of a.items) {
         if (seen.has(line.dish_id)) throw Error("DUPLICATE_DISH");
         seen.add(line.dish_id);
-        checked(line.dish_id);
-        next[line.dish_id] = line.quantity;
+        if (!line.quantity) {
+          if (!Object.hasOwn(next, line.dish_id)) throw Error("ITEM_NOT_FOUND");
+          delete next[line.dish_id];
+        } else {
+          checked(line.dish_id);
+          next[line.dish_id] = line.quantity;
+        }
       }
       if (
         new Set(Object.keys(next).map((id) => checked(id).restaurant_id)).size >

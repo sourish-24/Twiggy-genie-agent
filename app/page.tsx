@@ -19,6 +19,8 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { activityStep, type ActivityStep } from "./activity";
+import { TaskChecklist } from "./task-checklist";
+import type { TaskRow } from "../lib/tasks";
 import { GroupControls } from "./group-controls";
 import { DishMeta, DishPrice, DishFooter } from "./dish-card";
 import type { HostGroup } from "../lib/group";
@@ -90,6 +92,8 @@ export default function Page() {
   const [panel, show] = useState("");
   const [pending, setPending] = useState("");
   const [trace, log] = useState<ActivityStep[]>([]);
+  const [liveTasks, setLiveTasks] = useState<TaskRow[]>([]);
+  const tasks: TaskRow[] = pending ? liveTasks : state?.tasks ?? [];
   const [clearing, setClearing] = useState(false);
   const waiting = pending || state?.waiting;
   const [retry, setRetry] = useState<{ message: string; id: string } | null>(
@@ -98,6 +102,7 @@ export default function Page() {
   const [error, warn] = useState("");
   const [draft, stream] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const articleRef = useRef<HTMLElement>(null);
   const latestResults = useRef<HTMLDivElement>(null);
   const stateRef = useRef<any>(null);
   const [saving, setSaving] = useState(false);
@@ -111,6 +116,7 @@ export default function Page() {
       deferredNotice.current = null;
       type("");
       log([]);
+      setLiveTasks([]);
       stream("");
       setRetry(null);
       warn("");
@@ -226,11 +232,19 @@ export default function Page() {
     return () => events.close();
   }, [!!state]);
   useEffect(() => {
-    if (!waiting && latestResults.current)
-      latestResults.current.scrollIntoView({block:"start"});
-    else if (waiting || state?.history.length)
-      end.current?.scrollIntoView({ block: "end" });
-  }, [waiting, state?.history.length]);
+    const scroller = articleRef.current;
+    if (!scroller) return;
+    if (!waiting && latestResults.current) {
+      const top =
+        latestResults.current.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        scroller.scrollTop -
+        16;
+      scroller.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+    } else if (waiting || state?.history.length) {
+      scroller.scrollTop = scroller.scrollHeight;
+    }
+  }, [waiting, state?.history.length, tasks.length]);
   const p = state?.profile;
   const latestPicks = state?.suggestions?.findLastIndex(Boolean);
   const cart = state?.cart;
@@ -277,6 +291,7 @@ export default function Page() {
     setPending(message);
     setRetry(null);
     log([]);
+    setLiveTasks([]);
     stream("");
     show("");
     try {
@@ -308,6 +323,7 @@ export default function Page() {
         buffer = lines.pop()!;
         for (const line of lines) {
           const data = JSON.parse(line);
+          if (data.tasks) setLiveTasks(data.tasks);
           const step = activityStep(data);
           if (step) log((t) => [...t, step]);
           if (data.retryable) setRetry({ message, id });
@@ -363,145 +379,185 @@ export default function Page() {
       </header>
       <main style={{ "--cart-width": cartWidth + "px" } as CSSProperties}>
         <section>
-          <article>
-            {!state?.history.length && !waiting && !state?.interrupted ? (
-              <div className="intro">
-                <div className="mark">
-                  <Utensils size={30} />
-                </div>
-                <h1>What are you craving?</h1>
-                <p>Find a dish, tweak your order, or try something new.</p>
-                <div className="chips">
-                  <button onClick={() => send("Something spicy under ₹300")}>
-                    <Flame />
-                    Spicy under ₹300
-                  </button>
-                  <button onClick={() => send("Food in 30 minutes")}>
-                    <Clock3 />
-                    In 30 minutes
-                  </button>
-                  <button onClick={() => send("Vegetarian dishes")}>
-                    <Leaf />
-                    Vegetarian
-                  </button>
-                </div>
-              </div>
-            ) : null}
-            {state?.history.map((m: string, i: number) => {
-              const active = cart.items[0];
-              const suggestion: Suggestions | null = scopeCards(
-                i % 2 ? state.suggestions?.[(i - 1) / 2] : null, active?.restaurant_id);
-              const legacyPicks =
-                i % 2 === 1 &&
-                !suggestion &&
-                /^Here are (my picks|non-veg options) in /.test(m);
-              const search = suggestion?.search;
-              const remaining = search?.next_offset != null ? search.total_matches-search.next_offset : 0;
-              const remainingBudget = cart.limits?.max_total == null ? Infinity : cart.limits.max_total - cart.total;
-              const cards = suggestion?.choices.map((d,index) => {
-                const reason = d.price > remainingBudget
-                    ? "Over cart limit"
-                    : d.eta > (cart.limits?.max_eta ?? Infinity)
-                      ? "Over delivery time limit" : "";
-                const hasFooter = !!d.allergens?.length || !!d.jain_friendly;
-                const body = (
-                  <>
-                    <div className="grow">
-                      <b className="dish-title"><span className="dish-number">#{suggestion.numbers?.[index] ?? (search?.offset ?? 0)+index+1}</span> {d.name}</b>
-                      <DishMeta
-                        veg_type={d.veg_type}
-                        spice_level={d.spice_level}
-                        restaurant={suggestion.menu ? d.restaurant : <button type="button" className="menu-link"
-                          disabled={blocked || saving} aria-label={"View menu for " + d.restaurant}
-                          onClick={()=>send("Show menu for " + d.restaurant,undefined,true)}>{d.restaurant}</button>}
-                        restaurant_rating={d.restaurant_rating}
-                        cuisine={d.cuisine}
-                        eta={d.eta}
-                      />
-                      {reason && <small>{reason}</small>}
-                    </div>
-                    <button
-                      className="icon"
-                      aria-label={"Add " + d.name + ", ₹" + d.price + ", " + d.eta + " min"}
-                      disabled={blocked || !!reason}
-                      onClick={() => editCart({kind:"add",dish:d,constraints:suggestion.constraints})}
-                    >
-                      <Plus />
-                    </button>
-                    <DishPrice price={d.price} rating={d.rating} />
-                  </>
-                );
-                return hasFooter ? (
-                  <div className="dish-card dish-card-footered" key={d.id}>
-                    <div className="dish-card-body">{body}</div>
-                    <DishFooter allergens={d.allergens} jain_friendly={d.jain_friendly} />
+          <article ref={articleRef}>
+            {(() => {
+              const showTrace =
+                !!trace.length &&
+                (!!waiting || !!state?.history.length || !!error);
+              const statusBoxes =
+                tasks.length > 0 || showTrace ? (
+                  <div className="status-boxes">
+                    <TaskChecklist tasks={tasks} />
+                    {showTrace && (
+                      <details className="trace">
+                        <summary>
+                          Activity ·{" "}
+                          {waiting && !draft
+                            ? trace.at(-1)?.label
+                            : `${trace.length} ${trace.length === 1 ? "step" : "steps"}`}
+                        </summary>
+                        <ol>
+                          {trace.map((item, idx) => (
+                            <li key={idx}>
+                              {item.label}{" "}
+                              {item.tool && <code>MCP · {item.tool}</code>}
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
+                    )}
                   </div>
-                ) : (
-                  <div className="dish-card" key={d.id}>{body}</div>
-                );
-              });
+                ) : null;
+              const attachAfterHistory =
+                !waiting &&
+                (!state?.history.length || state.history.length % 2 === 1);
               return (
-                <Fragment key={i}>
-                  <div className={i % 2 ? "reply" : "bubble"} ref={suggestion && i===state.history.length-1 ? latestResults : null}>
-                    {suggestion?.numbers && search
-                      ? (cards?.length ? "Matches at " + active.restaurant + "." : "No dishes from " + active.restaurant + " on this page.")
-                      : i % 2 ? m : m.slice(6)}
-                  </div>
-                  {legacyPicks && (
-                    <button
-                      disabled={blocked || saving}
-                      onClick={() => send(state.history[i - 1].slice(6))}
-                    >
-                      Search again
-                    </button>
-                  )}
-                  {suggestion && cards?.length && (suggestion.menu || (!search && cards.length>pageSize))
-                    ? <SearchableMenu key={i+"-"+cards[0]?.key} choices={suggestion.choices} cards={cards}/> : cards}
-                  {remaining>0 && latestPicks===(i-1)/2 && (
-                    <button className="more-dishes" disabled={blocked || saving}
-                      onClick={()=>send("Show more",undefined,true)}>
-                      {active && search?.filters.restaurant_id!==active.restaurant_id
-                        ? "Show matches at " + active.restaurant
-                        : <>Show more <span>· {remaining} {remaining===1?"dish":"dishes"} left</span></>}<ChevronDown/>
-                    </button>
-                  )}
-                </Fragment>
-              );
-            })}
-            {waiting && (
-              <>
-                <div className="bubble">{waiting}</div>
-                <div className="reply">
-                  {draft || (
-                    <div
-                      className="typing"
-                      role="status"
-                      aria-label="Genie is responding"
-                    >
-                      <i />
-                      <i />
-                      <i />
+                <>
+                  {!state?.history.length && !waiting && !state?.interrupted ? (
+                    <div className="intro">
+                      <div className="mark">
+                        <Utensils size={30} />
+                      </div>
+                      <h1>What are you craving?</h1>
+                      <p>Find a dish, tweak your order, or try something new.</p>
+                      <div className="chips">
+                        <button onClick={() => send("Something spicy under ₹300")}>
+                          <Flame />
+                          Spicy under ₹300
+                        </button>
+                        <button onClick={() => send("Food in 30 minutes")}>
+                          <Clock3 />
+                          In 30 minutes
+                        </button>
+                        <button onClick={() => send("Vegetarian dishes")}>
+                          <Leaf />
+                          Vegetarian
+                        </button>
+                      </div>
                     </div>
+                  ) : null}
+                  {state?.history.map((m: string, i: number) => {
+                    const active = cart.items[0];
+                    const suggestion: Suggestions | null = scopeCards(
+                      i % 2 ? state.suggestions?.[(i - 1) / 2] : null, active?.restaurant_id);
+                    const legacyPicks =
+                      i % 2 === 1 &&
+                      !suggestion &&
+                      /^Here are (my picks|non-veg options) in /.test(m);
+                    const search = suggestion?.search;
+                    const remaining = search?.next_offset != null ? search.total_matches-search.next_offset : 0;
+                    const remainingBudget = cart.limits?.max_total == null ? Infinity : cart.limits.max_total - cart.total;
+                    const isLatestReply =
+                      !waiting && i === state.history.length - 1 && i % 2 === 1;
+                    const cards = suggestion?.choices.map((d,index) => {
+                      const reason = d.price > remainingBudget
+                          ? "Over cart limit"
+                          : d.eta > (cart.limits?.max_eta ?? Infinity)
+                            ? "Over delivery time limit" : "";
+                      const hasFooter = !!d.allergens?.length || !!d.jain_friendly;
+                      const body = (
+                        <>
+                          <div className="grow">
+                            <b className="dish-title"><span className="dish-number">#{suggestion.numbers?.[index] ?? (search?.offset ?? 0)+index+1}</span> {d.name}</b>
+                            <DishMeta
+                              veg_type={d.veg_type}
+                              spice_level={d.spice_level}
+                              restaurant={suggestion.menu ? d.restaurant : <button type="button" className="menu-link"
+                                disabled={blocked || saving} aria-label={"View menu for " + d.restaurant}
+                                onClick={()=>send("Show menu for " + d.restaurant,undefined,true)}>{d.restaurant}</button>}
+                              restaurant_rating={d.restaurant_rating}
+                              cuisine={d.cuisine}
+                              eta={d.eta}
+                            />
+                            {reason && <small>{reason}</small>}
+                          </div>
+                          <button
+                            className="icon"
+                            aria-label={"Add " + d.name + ", ₹" + d.price + ", " + d.eta + " min"}
+                            disabled={blocked || !!reason}
+                            onClick={() => editCart({kind:"add",dish:d,constraints:suggestion.constraints})}
+                          >
+                            <Plus />
+                          </button>
+                          <DishPrice price={d.price} rating={d.rating} />
+                        </>
+                      );
+                      return hasFooter ? (
+                        <div className="dish-card dish-card-footered" key={d.id}>
+                          <div className="dish-card-body">{body}</div>
+                          <DishFooter allergens={d.allergens} jain_friendly={d.jain_friendly} />
+                        </div>
+                      ) : (
+                        <div className="dish-card" key={d.id}>{body}</div>
+                      );
+                    });
+                    const replyEl = (
+                      <div
+                        className={i % 2 ? "reply" : "bubble"}
+                        ref={!isLatestReply && suggestion && i===state.history.length-1 ? latestResults : null}
+                      >
+                        {suggestion?.numbers && search
+                          ? (cards?.length ? "Matches at " + active.restaurant + "." : "No dishes from " + active.restaurant + " on this page.")
+                          : i % 2 ? m : m.slice(6)}
+                      </div>
+                    );
+                    return (
+                      <Fragment key={i}>
+                        {isLatestReply ? (
+                          <div
+                            className="response-head"
+                            ref={suggestion ? latestResults : null}
+                          >
+                            {statusBoxes}
+                            {replyEl}
+                          </div>
+                        ) : (
+                          replyEl
+                        )}
+                        {legacyPicks && (
+                          <button
+                            disabled={blocked || saving}
+                            onClick={() => send(state.history[i - 1].slice(6))}
+                          >
+                            Search again
+                          </button>
+                        )}
+                        {suggestion && cards?.length && (suggestion.menu || (!search && cards.length>pageSize))
+                          ? <SearchableMenu key={i+"-"+cards[0]?.key} choices={suggestion.choices} cards={cards}/> : cards}
+                        {remaining>0 && latestPicks===(i-1)/2 && (
+                          <button className="more-dishes" disabled={blocked || saving}
+                            onClick={()=>send("Show more",undefined,true)}>
+                            {active && search?.filters.restaurant_id!==active.restaurant_id
+                              ? "Show matches at " + active.restaurant
+                              : <>Show more <span>· {remaining} {remaining===1?"dish":"dishes"} left</span></>}<ChevronDown/>
+                          </button>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                  {waiting && (
+                    <>
+                      <div className="bubble">{waiting}</div>
+                      {statusBoxes}
+                      <div className="reply">
+                        {draft || (
+                          <div
+                            className="typing"
+                            role="status"
+                            aria-label="Genie is responding"
+                          >
+                            <i />
+                            <i />
+                            <i />
+                          </div>
+                        )}
+                      </div>
+                    </>
                   )}
-                </div>
-              </>
-            )}
-            {!!trace.length &&
-              (!!waiting || !!state?.history.length || !!error) && (
-                <details className="trace">
-                  <summary>
-                    Activity · {waiting && !draft ? trace.at(-1)?.label :
-                      `${trace.length} ${trace.length === 1 ? "step" : "steps"}`}
-                  </summary>
-                  <ol>
-                    {trace.map((item, i) => (
-                      <li key={i}>
-                        {item.label} {item.tool && <code>MCP · {item.tool}</code>}
-                      </li>
-                    ))}
-                  </ol>
-                </details>
-              )}
+                  {attachAfterHistory && statusBoxes}
+                </>
+              );
+            })()}
             {state?.preview && !blocked && !saving && (
               <div className="chips">
                 <button className="primary" onClick={() => send("Yes")}>

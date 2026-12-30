@@ -13,13 +13,13 @@ async function check() {
         );
         console.log(
           label,
-          value.action,
-          value.quantity,
+          value.tasks[0].action,
+          value.tasks[0].quantity,
           usage.inputTokens,
           usage.outputTokens,
           Date.now() - start + "ms",
         );
-        if (value.action !== "order" || value.quantity !== 2)
+        if (value.tasks[0].action !== "add" || value.tasks[0].quantity !== 2)
           process.exitCode = 1;
       } catch (e: any) {
         const error = e.lastError ?? e;

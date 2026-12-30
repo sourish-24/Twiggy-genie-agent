@@ -65,6 +65,7 @@ export async function POST(req: NextRequest) {
       const active = s.activeTurn;
       return {
         suggestions: s.suggestions?.slice(-20) ?? [],
+        tasks: active ? s.turns?.[active.id]?.tasks ?? [] : s.lastTasks ?? [],
         chatVersion: s.chatVersion ?? 0,
         lastClearVersion: s.lastClearVersion ?? 0,
         waiting:

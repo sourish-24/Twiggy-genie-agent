@@ -1,10 +1,25 @@
 # Twiggy Genie implementation plan
 
-**Status — local ordering flow working, 28 December 2026.** This is the project decision record and milestone tracker. Edit only when a requirement, decision, milestone status or verified result changes. Record the reason alongside changed decisions. Keep daily notes out of this file. The complete local brief below governs acceptance. Verify its snapshot against instructions.md whenever the brief changes.
+**30 December 2026 · Plan → execute → verify implemented locally.** I verified the current working tree with a production build, isolated SQLite and OpenAI. The public site passed separate access, sharing and MCP checks. The new planner still needs a release and hosted verification. See [the latest results](README.md#latest-evaluation--30-december-2026), [architecture](ARCHITECTURE.md) and [release procedure](DEPLOYMENT.md).
 
-The local build uses bundled JSON, plain CSS and transactional per-user records. SQLite permits local testing without a database URL. Genie interprets intent and can select a validated dish from MCP results in a second model step. The server controls edits and approval. Recent turn checkpoints and operation IDs support retries. With no keys a limited keyword parser runs. The browser receives status and cart changes through SSE. Card adds and quantity changes share one optimistic queue to preserve click order. Checkout waits for the confirmed cart revision. See ARCHITECTURE.md for implementation details and the remaining differences from the target design.
+## What needs work
 
-I verified the production build, 68 application tests, six simulator checks, two isolated MCP clients and a four-turn order with edits and approval. I also verified authenticated tool discovery and a cart read with MCP Inspector locally. Neon PostgreSQL passed signup, checkout and group-order checks. Explicit non-veg searches now filter by dish type before ranking. Chrome verification covered optimistic adds, rapid quantity changes, budget rollback, mobile control alignment, alternative dish searches, duplicate-card clarification, and mixed add-and-browse requests with capped and uncapped carts across reloads. Pagination checks covered 12 distinct MCP results, a later-page cart edit after reload and a phone-sized searchable menu. The public endpoint still needs an MCP Inspector check.
+I use the [full report](reports/planner.md) to track open cases. All 15 P0 and P1 cases passed in the full run and in a separate 18/18 focused run. The [planner tests](tests/tasks.test.ts) also inject incorrect model proposals, so the regression checks do not depend on a model repeating a mistake.
+
+| Priority | Cases | Implemented behavior |
+| --- | --- | --- |
+| P0 | C3, C4 | A bare count leaves a multi-line cart unchanged. Genie saves the count and revision and asks which line to change. A real ID proposed without a clear reference cannot authorize this edit. |
+| P1 | G19 | Expected allergy and diet refusals finish the turn. The reply and blocked task survive reload and replay. |
+| P1 | S1, S2 | An explicit constrained meal order can use a shortlist, add an eligible dish and request approval. A request for options stays in browse mode. |
+| P1 | S9, S16, S23, S37 | A dietary filter alone triggers browsing. Apply Jain and gluten exclusions independently of restaurant cuisine. |
+| P1 | S12, S19, S26, S40 | For an exact dish request, refuse a profile allergen common to all variants. Keep the cart intact and save the reason. |
+| P1 | C1, S32 | Respect an explicit request to ask first. Ask one focused question when a target is missing. |
+
+**Open P2 · C26.** When multiple menu variants match a replacement, Genie can ask which one the customer means even when a single exact base name is available. Check whether the exact name uniquely identifies a suitable variant before falling back to clarification. Preserve the original portions and keep real ties paused.
+
+**Jain search reproduction.** I called [commerce search](lib/commerce.ts) with the supplied profiles, `jain: true` and `exclude: ["gluten"]`. It returned 82 eligible dishes in Delhi, 127 in Hyderabad, 105 in Pune and 133 in Bengaluru. Adding only `cuisine: "Jain"` reduced every count to zero. [The planner](lib/planner.ts) filters out this duplicate cuisine. Regression tests cover both a malformed model proposal and a dietary request that bypasses the model.
+
+Rebuild and run `npm run eval:hidden -- C1 C3 C4 C10 C20 C27 G19 S1 S2 S9 S12 S16 S19 S23 S26 S32 S37 S40`, then run the full suite. Keep all cases in the denominator. The [simulator guide](scripts/hidden/README.md) explains each result category.
 
 Genie helps users choose food available in their city, understand the total and ETA, edit a shared cart across clients and approve the exact order. Every recommendation must map to real catalogue IDs. Keep recommendations short, let users browse all matches in pages and keep the cart and next action visible.
 
@@ -15,9 +30,17 @@ Railway infrastructure lives in [the Railway TypeScript configuration](.railway/
 Use one TypeScript repository with pnpm, Next.js App Router, React, plain CSS, Lucide, Zod, the official MCP SDK and Postgres.js. Vercel builds the UI pages and proxies /api/* and /mcp to Railway. Railway serves the API, SSE, Genie and MCP with Neon PostgreSQL. Keep browser requests same-origin. Use the full Next.js server with SQLite for offline testing. See [the deployment guide](DEPLOYMENT.md).
 
 - Genie → official MCP TypeScript client → Streamable HTTP /mcp → authenticated tool handlers → commerce service → PostgreSQL. External assistants enter at /mcp. REST handlers call the same service. UI cart edits use the same validation and invalidate previews.
-- Use Vercel AI SDK Core for individual model steps and UI streaming. Own the bounded loop and checkpoints in TypeScript. A single ordering flow needs explicit approval gates, recoverable tool results and interchangeable model calls. LangGraph offers built-in checkpoints and interrupts at the cost of another state model to maintain. Revisit it if workflows branch into multiple durable parallel tasks. Google ADK and OpenAI Agents SDK would still require testing cross-provider history translation and transactional checkout.
+- Use Vercel AI SDK Core for model steps. Stream NDJSON from the server for task progress, tool events and response text. Own the bounded loop and checkpoints in TypeScript. A single ordering flow needs explicit approval gates, recoverable tool results and interchangeable model calls. LangGraph offers built-in checkpoints and interrupts at the cost of another state model to maintain. Revisit it if workflows branch into multiple durable parallel tasks. Google ADK and OpenAI Agents SDK would still require testing cross-provider history translation and transactional checkout.
 - Filter the bundled catalogue server-side before paging. Rank eligible dishes by request fit, restaurant and dish rating, ETA and price with stable ID tie breaks. Interleave restaurants, favor different dishes in general browsing and honor explicit cheapest or fastest requests. Explain matches from verified fields.
 - References include [AI SDK loop control](https://ai-sdk.dev/docs/agents/loop-control), [LangGraph persistence](https://docs.langchain.com/oss/javascript/langgraph/persistence) and [OpenRouter integration](https://openrouter.ai/docs/guides/community/vercel-ai-sdk).
+
+## Plan → execute → verify
+
+1. **Plan.** [The turn snapshot](lib/turn.ts) carries the current cart, editable host shares, limits, preferences, conversation and displayed results. [The planner](lib/planner.ts) resolves supported direct controls and pending choices before requesting a typed plan. Validate up to ten tasks, reject incomplete exchanges and keep placement outside the model’s actions.
+2. **Execute.** [The edit handler](lib/edit-plan.ts) stages changes against a single menu. Record the step, allowed choices and revision when an edit needs clarification. Only send `set_cart_items` once every line is resolved. A zero quantity removes a line. Preserve guests’ portions and apply limits across the entire basket.
+3. **Verify.** Use the resulting cart and a fresh preview to show price, quantity, ETA and address. A new approval is required. [Task rows](lib/tasks.ts) reflect validation, save and review above [Activity](app/page.tsx). The state endpoint restores the most recent checklist. Clear chat discards it.
+
+**Acceptance example.** I seeded Jeera Rice `D1806` at Tadka Cafe 73, then asked for two ₹272 Dal Makhani in its place. The stream sent nine task snapshots for four completed rows. `get_menu`, `set_cart_items` and `preview_order` produced a ₹544 preview with zero orders. A replay issued no new tools. An unavailable ₹999 replacement left the rice in place. With two rice lines, “#2” completed the paused exchange. [Regression tests](tests/tasks.test.ts) also exercise a response lost after the write and a stale choice.
 
 ## Agent state and failover
 
@@ -25,7 +48,7 @@ Use one TypeScript repository with pnpm, Next.js App Router, React, plain CSS, L
 2. Serialize turns per conversation. Persist user ID, turn ID, messages, normalized constraints, pending question, selected IDs, cart revision, preview reference, approval stage, tool operations and results in Postgres. Reload authoritative cart and profile on resume. Keep provider-specific reasoning and signatures out of shared history. Render completed actions as structured facts for a fresh provider request.
 3. Apply a timeout per model attempt and disable SDK retries. Fall through to healthy providers after a failure, honor Retry-After and stop on policy refusal. A separate end-to-end deadline remains a follow-up.
 4. Validate a complete tool request before execution. Record a stable operation ID before dispatch. Commit each mutation and its result atomically using a unique user/operation key. On uncertain delivery, reconcile by operation ID before another action. Reuse committed results after a crash. For additive edits prefer absolute target quantities and expected cart revision. Enforce a unique order per preview. Never resubmit a completed mutation as a new operation during recovery.
-5. Stream tool activity during execution, then the server-composed answer. Cap at eight tool calls per turn. Save progress for retries. Record available provider usage and failure metadata. Pricing and failed-attempt usage remain incomplete.
+5. Stream task states and tool activity during execution, then the server-composed answer. Cap at eight tool calls per turn. Save progress for retries. Record available provider usage and failure metadata. Estimate cost from recorded usage and document pricing assumptions. Missing usage cannot be priced.
 6. Test failover before the first token, mid-stream, after adding an item, after preview, after a lost checkout response and after a process restart. Verify quantity, user, constraints, approval stage and order count. Exercise both provider transitions and total outage.
 
 ## Commerce and API standards
@@ -37,7 +60,7 @@ Use one TypeScript repository with pnpm, Next.js App Router, React, plain CSS, L
 - Use integer rupees throughout for this dataset and show ₹ totals. Assume zero fees. Store UTC timestamps and show local IST. Use is_open as authoritative. ETA uses the longest prep time in the cart plus rounded-up Haversine travel at an assumed 20 km/h. Use documented city centres for city-only profiles and saved coordinates when available. Label estimates.
 - Apply profile and request restrictions together. veg allows veg, jain requires veg and jain_friendly, eggetarian allows veg and egg, nonveg permits all three. Normalize allergen aliases and reject conflicts at add, edit, preview and placement. Ask about unknown restrictions. Never claim verified kitchen safety. Enforce explicit price and ETA limits. Ask before exceeding the default budget and bind any override to the current total. Never silently substitute an unavailable dish.
 - Ask one focused question when an edit lacks a referent or a choice materially affects the order. Persist the pending question. For a specific feasible order, prepare the cart and show a server-rendered preview with items, quantity, address, total and ETA. Stop the loop. Only a subsequent affirmative user turn for that preview unlocks placement in Genie. Above ₹2,000 require a second distinct approval. Expose the additional approval stage through MCP and reject ordinary placement until it completes.
-- Issue a random single-use confirmation_id bound to owner, cart revision, address, profile revision, prices and total with a five-minute expiry. Lock and revalidate in the placement transaction. Invalidate on edits. External assistants collect human consent. The server can verify preview validity and approval steps, while the client observes the human response.
+- Issue a random single-use `confirmation_id` for the owner’s current cart with a five-minute expiry. Invalidate it when the cart or profile changes. Lock and revalidate in the placement transaction. External assistants collect human consent. The server can verify preview validity and approval steps, while the client observes the human response.
 - Persist placement time and cancellation. Compute each stage from elapsed time in 30-second intervals. Allow cancellation during PLACED or ACCEPTED only. Send changes over SSE with reconnect and snapshot recovery.
 
 ## Shared group orders
@@ -49,8 +72,7 @@ Use one TypeScript repository with pnpm, Next.js App Router, React, plain CSS, L
 
 ## Multi-turn orders and memory
 
-- Resolve direct removals against current cart IDs by name and unit price without a model call. During sharing, subtract only the host’s portions and enforce guest minimum quantities in commerce. After sharing ends, edit the combined cart by dish and price. “Remove one” decrements a single portion. Ask for a price or numbered option when ambiguous and invalidate that choice if the cart changes. Use MCP to edit and preview the remaining cart before checkout.
-- For unclear removal wording, send only the current request, host and guest item facts, last host addition and active removal choices to the model. Validate the returned ID against host portions and compute quantities in code. Keep food exclusions and limit overrides separate. Ask for separate instructions on compound removals before making any change.
+- Match cart targets against the host’s portions. Ask for a single choice when an edit has several possible targets. The [open cases](#what-needs-work) cover gaps between this rule and observed behavior.
 - Treat “anything under ₹300” as a fresh search. A correction like “no dessert, any dish under ₹300” excludes desserts for that search and its pages. An empty result retires earlier card references and pagination. With items in the cart, a browse price applies to each additional dish unless the user specifies a combined total. Keep enforcing existing hard limits on edits. A “yes” followed by a search request never authorizes checkout.
 - Once the cart contains a dish, restrict Genie searches, menus, sides and pagination to that restaurant. Restart a city-wide continuation with the same filters at that restaurant. Hide incompatible historical cards without renumbering. Report missing items locally. Emptying the cart restores city-wide browsing.
 - Keep search, presentation and model limits independent. REST and MCP default to 20 dishes per page with a maximum of 50. Keep complete restaurant groups together for multi-dish planning. Show twelve cards for ordinary browsing, four for explicit suggestions, and reserve up to eight slots for distinct alternatives. Keep every eligible variant reachable.
@@ -61,10 +83,11 @@ Use one TypeScript repository with pnpm, Next.js App Router, React, plain CSS, L
 - Validate model-provided `dish_id` values against displayed cards. Keep exact dish and restaurant IDs, names, price, preparation time, delivery ETA, diet, spice, ratings and allergens in structured context. “One of each” selects distinct card IDs. When prices or names tie, show the distinguishing details and keep the candidate IDs, requested quantities, constraints and cart revision until the follow-up. Clear chat discards the pending choice.
 - Use the shared MCP tool `set_cart_items` with the cart revision and operation ID. Validate all dishes together, ask before choosing between restaurants and show a fresh preview before approval.
 - Build provider context from current profile, cart, limits, displayed cards, pending approval or question, up to three recent non-cancelled orders and labelled messages. Never send confirmation IDs or the saved delivery address to the model.
-- After 24 unsummarized messages, fold the oldest 12 into short notes after the reply. Retry a failed chunk on a later turn. Clear chat invalidates outstanding summary writes and resets notes, cards, history, previews, retries and the agent’s access to previous orders. Preserve the profile, cart with its safety limits and actual orders. Show earlier active deliveries only in the cart panel.
+- After 24 unsummarized messages, fold the oldest 12 into short notes after the reply. Retry a failed chunk on a later turn. Clear chat invalidates outstanding summary writes and resets notes, cards, history, pending plans, task progress, previews, retries and the agent’s access to previous orders. Preserve the profile, cart with its safety limits and actual orders. Show earlier active deliveries only in the cart panel.
 
 ## UI standards
 
+- Show the current task checklist above Activity. Show the completed count, a spinner for work in progress and a checkmark for each completed step. Identify paused and failed steps. Persist the latest checklist across reloads.
 - Activity shows the active agent step while waiting and a collapsible history with exact MCP tool names. Keep provider attempts and failover diagnostics out of the visible trace and available for evaluation.
 
 - Use #171717 for the entire app background, #222222 for raised surfaces, #333333 for borders, #FAFAFA for primary text and #BDBDBD for secondary text. Use #173E76 (`--user-bubble-bg`) for sent user message bubbles with #FAFAFA text (updated from #303030 for clearer contrast between user and assistant messages). Use a light primary button with dark text. Reserve color for errors, warnings and success with visible labels.
@@ -74,25 +97,29 @@ Use one TypeScript repository with pnpm, Next.js App Router, React, plain CSS, L
 
 ## Delivery tracker
 
-- [x] Local split deployment rehearsal. Frontend-only and full server production builds passed. Separate processes verified the frontend proxy, allowed and denied origins, database health, authentication, SSE, all eight MCP tools and quick commerce checks using SQLite. See [DEPLOYMENT.md](DEPLOYMENT.md).
-- [ ] Publish a new public GitHub repository. Connect Railway and Vercel, configure Neon and the trusted frontend origin, then repeat the acceptance checks over HTTPS. Keep the service up through 31 January.
+I use the points in [the brief](instructions.md) to prioritize the work. The 120 scenarios are local evidence. The judge’s 15 private tasks and actual score are unknown.
 
-Every unchecked item is planned. Check only after the stated evidence exists. Prioritize the mandatory path before bonus work.
+| Area | Weight | What I verified | What remains |
+| --- | ---: | --- | --- |
+| M1 · Auth and profile | 10 | Signup, login, logout invalidation, preference changes, fresh tokens and cross-account isolation passed. | Add public traffic limits and monitor abuse. |
+| M2 · Commerce | 15 | Six cities, closed restaurants, filters, distance-based ETA, cart, cancellation and all five delivery stages through 120 seconds passed. | Repeat through the release origin after deployment. |
+| M3 · MCP | 20 | Two SDK clients exercised the eight required tools locally and over HTTPS. Inspector listed all ten tools and read a fresh cart on both endpoints. | Resolve the 20 portability warnings for unconstrained output-schema properties. Inspector reported zero errors. |
+| M4 · Genie | 20 | 27/28 chat cases passed. The four-turn spicy dosa, quantity, milder swap and checkout test placed exactly the previewed order. | Review exact-name handling in C26. |
+| M5 · Guardrails | 15 | 20/20 chat cases and 32/32 direct MCP cases passed. The simulator detected zero constraint breaches. | Keep the new refusal and replay tests in the release checks. |
+| M6 · Evaluation | 10 | All 40 supplied intents ran end to end. All 40 passed. [The README](README.md) reports calls, latency, constraints and estimated cost. | Check consistency after model or prompt changes. |
+| Engineering | 10 | Frontend-only and full-server production builds, TypeScript, 85 application tests and 6 harness tests passed. Public homepage returned 200 and health returned `ok`. | Publish the complete working tree, verify both builds and rerun the hosted acceptance steps. |
+| Bonus | Up to +30 | A mobile guest joined a public group, added Dal Makhani and the host saw both portions at ₹544. Ending sharing preserved the combined cart. Both local Hinglish cases passed. | Check shared edits on the planner release. Voice and time or weather suggestions remain optional. |
 
-- [x] Local integration. Verified all required MCP tools and user isolation through the official SDK, streaming status changes, replay protection and a multi-turn live provider order. See README.md for commands and results.
+### Release and product checklist
 
-- [x] M1. Verified signup, login, logout invalidation, profile changes, fresh evaluation tokens, cross-user cart and order isolation locally.
-- [x] M2. Verified the shared HTTP and MCP commerce service with the bundled 120 restaurants and 3,000 dishes. `npm run test:m2` checked all six cities, nine closed restaurants, all five filters, distance-based ETA, menu, cart, confirmation replay and the full 120-second order simulator. The chat parser now forwards cuisine and minimum restaurant rating. Cards display the restaurant rating used for filtering.
-- [x] M3 local contract. `npm run test:mcp` verified all eight required tools with two authenticated SDK clients, input/output schemas, isolation and replay. Tests also cover expired and stale previews.
-- [ ] M3 external validation. Deploy /mcp and verify using MCP Inspector, Claude Desktop or Cursor.
-- [x] M5 local guardrails. Verified direct diet and allergen conflicts, explicit limits, second approval above ₹2,000 and removal of untrusted restaurant descriptions.
-- [x] M4 + G1 local flow. MCP chat, cart edits, clarification, approvals and streamed activity are implemented. Repeat mobile and desktop checks after deployment, including provider failure.
-- [x] M6 local evaluation. The latest OpenAI-only run passed 119 of 120 cases, including 39 of 40 supplied intents. See README.md for latency, tool usage and cost.
-- [ ] M6 cost and release run. Verify account pricing and incomplete provider usage. Run the suite against the release URL and record the new results separately.
-- [x] Bonus group orders, local verification. One host and two separate Chrome guest sessions passed on SQLite and Neon PostgreSQL, including a phone-sized guest, same-dish additions, live attribution, reload, removal, link revocation and host checkout. Verify again on the public release URL.
-- [x] G3 local SSE. Cart revisions, order changes, cancellation and preview updates passed the local proxy test.
-- [ ] G2 and remaining bonuses. Prior orders are included in context. Revalidate recall, Hinglish and time-of-day suggestions on the live service. Voice remains optional.
-- [ ] Release. Complete every submission item below, verify the public endpoint from a clean client and check links before locking submission. Record actual results and feature status in README.md.
+- [x] G1. Local Chrome displayed the four task rows above Activity. A 390 px reload retained the completed checklist. Clear chat removed it and kept the cart.
+- [x] G3. Local chat integration verified SSE cart and order changes. The hosted guest addition appeared in the host’s cart.
+- [x] The public repository was created on 27 December, after the brief unlocked. A pattern scan of the working tree and reachable Git history found no matching common key formats. This scan has limited coverage.
+- [x] A fresh browser session reached the public demo. The public MCP endpoint accepted an evaluation bearer token. The [release guide](DEPLOYMENT.md) includes the three-line summary.
+- [ ] G2. Demonstrate reliable recall from prior orders in realistic conversations. Context includes recent orders and summarized preferences.
+- [ ] Review and include all new planner, checklist, test and documentation files in the release. Confirm Vercel and Railway serve the intended revision. Test HTTPS streaming, reload, stale choices, group portions and retry after a lost response against the deployed database.
+- [ ] Check provider spending controls and protect the public evaluation endpoint. OpenAI parsed the two-dosa probe correctly. Both optional free-tier providers timed out. Quota depletion is expected, but the timeouts alone do not establish the cause.
+- [ ] Verify submission status separately and keep the public service and database available through 31 January. No private score or submission status is inferred from these checks.
 
 ## Original brief
 
