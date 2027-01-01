@@ -1166,3 +1166,25 @@ div.pref-card-head {
     min-height: 320px;
   }
 }
+
+.composer { flex-wrap: wrap; }
+.composer > button[aria-label="Send"] { order: 1; }
+.voice-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+}
+.voice-info { flex: 1; min-width: 0; padding-left: 15px; font-size: 14px; line-height: 1.4; }
+.voice-brand { display: inline-flex; align-items: center; gap: 6px; color: #fafafa; }
+.voice-placeholder, .voice-note { color: #757575; }
+.voice-placeholder { font-size: 16px; }
+.voice-note { width: 100%; margin: 2px 0 0; font-size: 12px; text-align: center; }
+.voice-info small { margin: 2px 0 0; font-size: 12px; }
+.voice-info progress { display: block; width: 100%; height: 6px; margin-top: 6px; accent-color: #fafafa; }
+.voice-dot { width: 9px; height: 9px; border-radius: 50%; background: #ff726b; }
+@media (prefers-reduced-motion: no-preference) {
+  .voice-dot { animation: voice-pulse 1s ease-in-out infinite alternate; }
+}
+@keyframes voice-pulse { to { opacity: .35; transform: scale(1.25); } }

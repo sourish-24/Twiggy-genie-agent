@@ -52,6 +52,14 @@ Import the same repository with the Next.js preset, root directory and Node 24. 
 
 The frontend builds only .tsx and .jsx pages. Keep HTTP handlers in route.ts. The route list should show / and /group, with /api/* and /mcp forwarded by [Next rewrites](next.config.mjs). Avoid preview domains for the submission. Allow public access to the production URL and set FRONTEND_ORIGIN on Railway. Never allow arbitrary origins for cookie writes.
 
+### Voice assets
+
+The separate static Vercel project [twiggy-voice-assets](https://twiggy-voice-assets.vercel.app/) serves the pinned files under `/tinyasr/v10-82df8aa-688bb32/`. Regular Twiggy releases require no asset upload, storage credentials or extra environment variables. Leave `NEXT_PUBLIC_TINYASR_BASE_URL` blank to use this default. The browser never falls back to upstream hosts.
+
+For a new release, stage only public assets in a new versioned folder. The current files come from [TinyASR web](https://github.com/dkaraush/tinyasr/tree/82df8aaa266baacd80f54f80459028dd24e55b31/web) (`tinyasr-relaxed.wasm`, `tinyasr.wasm`) and [Telegram models](https://huggingface.co/TelegramMessenger/TinyASR/tree/688bb321efd4609a4ff1378647faba0a6ce4e48e/models) (`en-ru-uk.tzf.gz`, `hi-mr-ur.tzf.gz`, `silero_vad.onnx.gz`). Preserve the Apache 2.0 and Silero MIT notices and previous version folders for existing clients. Serve with public CORS, immutable one-year caching and raw gzip bytes without a gzip Content-Encoding header.
+
+Deploy the static directory independently of the app. Check anonymous cross-origin downloads, then update the URL, file sizes and hashes in [the worker](public/voice/worker.js). Verify both WASM variants before releasing the frontend.
+
 ## 4. Acceptance and handoff
 
 Use the **Vercel production URL** below. The scripts create fresh test accounts and simulated orders. The full commerce test takes about two minutes. The eval uses model credits.

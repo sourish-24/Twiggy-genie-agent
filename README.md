@@ -2,7 +2,75 @@
 
 [Try Twiggy Genie](https://twiggy-genie-agent-gilt.vercel.app/) · [Project walkthrough](PROJECT_WALKTHROUGH.md) · [Architecture](ARCHITECTURE.md) · [Implementation checklist](IMPLEMENTATION_PLAN.md#delivery-tracker) · [Deployment](DEPLOYMENT.md)
 
-I built Twiggy Genie so you can order food from a chat window or any assistant that supports the Model Context Protocol (MCP). You can browse 3,000 dishes from 120 restaurants across six cities, share a cart with friends and track a simulated delivery.
+Order food by text or **Hinglish voice note** in Twiggy Genie, or connect any assistant that supports the Model Context Protocol (MCP). Browse 3,000 dishes from 120 restaurants across six cities, share a cart with friends and track a simulated delivery.
+
+## Hinglish voice orders with TinyASR
+
+> “Jeera Rice hatao aur do Dal Makhani add karo.”<br/>
+> Remove the Jeera Rice and add two portions of Dal Makhani.
+
+[Try it in Genie](https://twiggy-genie-agent-gilt.vercel.app/). Tap the microphone, choose **Enable**, then **Record**. Speak for up to 60 seconds and tap **Stop**. You can play back or delete the note before you send it.
+
+**TinyASR** is a lightweight speech-to-text engine licensed under Apache 2.0. [Source code on GitHub](https://github.com/dkaraush/tinyasr) · [Language models on Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR)
+
+**Your audio stays on your device.** TinyASR runs as single-threaded WebAssembly in a [Web Worker](public/voice/worker.js). It transcribes the whole recording twice, first in English and then in Hindi. Genie gives both passes dish names from your cart and recent results to help recognize words like “Makhani.”
+
+When you tap **Send**, Genie receives both transcripts and the duration. The [existing planner](lib/planner.ts) sends both readings to the AI provider with your cart and chat context. It interprets them as one request, so there’s no extra AI call to merge them.
+
+### How a voice note becomes a cart edit
+
+```mermaid
+flowchart TB
+    subgraph browser["1 · In your browser"]
+        pcm["Hinglish voice note<br/>16 kHz mono · Float32 PCM"] --> note["Preview recording<br/>Play back or delete"]
+        pcm -->|Stop recording| en["TinyASR · English pass"]
+        assets["Vercel assets or cache<br/>Wasm, language packs<br/>and Silero speech detection"] --> en
+        hints["Hints for both passes<br/>Cart + up to 8 recent dishes<br/>32 names maximum"] -.-> en
+        en -->|Same recording| hi["TinyASR · Hindi pass"]
+        en -->|English text| ready["Speech detected<br/>Send is enabled"]
+        hi -->|Hindi text| ready
+        note --> ready
+    end
+
+    ready -->|Send via Vercel| api["POST /api/chat<br/>voice.en and voice.hi<br/>voice.durationSec"]
+
+    subgraph server["2 · Genie on Railway"]
+        api --> plan["One LLM planning call<br/>Resolve dish and quantity"]
+        memory[("Neon Postgres<br/>Cart, shown dishes, profile<br/>and chat summary")] --> plan
+        plan -->|Unclear| ask["Ask one question<br/>Keep the cart unchanged"]
+        plan -->|Clear| check["MCP · get_menu<br/>Check diet, allergens and limits"]
+        check -->|Both edits allowed| edit["MCP · set_cart_items<br/>Jeera Rice × 0<br/>Dal Makhani × 2"]
+        edit --> preview["MCP · preview_order<br/>Items, total, address, ETA"]
+    end
+
+    preview -->|Spoken yes| wait["Wait for manual approval"]
+    preview -->|Type yes or tap Confirm| approve["MCP · place_order<br/>Check the confirmation ID"]
+    approve -->|Over budget or above ₹2,000| extra["Ask again and wait<br/>for a second approval"]
+    approve -->|Within both limits| order(["Order placed"])
+    extra -->|Confirm with a new ID| order
+
+    classDef local fill:#173e76,stroke:#79afff,color:#fff
+    classDef action fill:#144e43,stroke:#63d7ae,color:#fff
+    classDef pause fill:#633e13,stroke:#efba67,color:#fff
+    classDef info fill:#f0f5fa,stroke:#869db6,color:#142e49
+    class pcm,assets,hints,note,api,memory,check,approve info
+    class en,hi,ready local
+    class plan,edit,preview,order action
+    class ask,wait,extra pause
+    style browser fill:transparent,stroke:#6996c4
+    style server fill:transparent,stroke:#429580
+```
+
+**Checkout stays manual.** Review the preview and type “yes” or use the confirmation button. Voice cannot place or cancel an order. Genie asks again above ₹2,000 or your default budget.
+
+<details>
+<summary>First download and browser requirements</summary>
+
+When you enable voice, the browser downloads about **65 MiB** from [Twiggy’s separate Vercel asset site](https://twiggy-voice-assets.vercel.app/). The worker checks file sizes and SHA-256 hashes, caches the files when storage permits and decompresses the models locally. A cleared or evicted cache needs a fresh download.
+
+Voice needs HTTPS or localhost, microphone permission, AudioWorklet, WebAssembly SIMD, gzip decompression and a configured planner provider. If setup fails, tap **Retry** or close voice and keep typing. See [voice deployment notes](DEPLOYMENT.md#voice-assets) for the exact files and licenses.
+
+</details>
 
 ## How I test a guest order
 
@@ -10,7 +78,7 @@ I use **Try Genie as a guest** for a fresh vegetarian profile in Bengaluru. No p
 
 1. Ask “Show me spicy vegetarian food under ₹300, no peanuts.”
 2. Pick a dish with “Add #1”. Try “Make it two” or “Show me the menu”.
-3. Review the cart and say “yes” to place the order. Genie asks again if the total exceeds ₹2,000 or your default budget.
+3. Review the cart and type “yes” to place the order. Genie asks again if the total exceeds ₹2,000 or your default budget.
 
 ## How Genie plans, executes and verifies an edit
 
@@ -31,8 +99,9 @@ An unavailable ₹999 variant left the rice untouched. A choice between two rice
 
 - **Working** — signup, login, profiles, search, menus, cart edits, checkout, order tracking, group links and all eight required MCP tools. Chat shows tool activity and live cart updates.
 - **Safety checks** — the server blocks closed restaurants, diet conflicts and listed allergens. Changing the cart cancels the previous approval. Restaurant descriptions cannot authorize orders.
-- **Partial** — Genie can use recent orders as context. Recall and Hinglish support are limited. A replacement can still pause for a variant when the customer gave an exact dish name.
-- **Not included** — voice ordering, weather suggestions, real payments and real deliveries.
+- **Voice input** — English, Hindi and mixed Hinglish voice notes. Genie replies in text. You can replay your own recording before sending.
+- **Partial** — Genie can use recent orders as context. Recall is limited. A replacement can still pause for a variant when the customer gave an exact dish name.
+- **Not included** — spoken replies, weather suggestions, real payments and real deliveries.
 
 ## How I run it locally
 
@@ -52,6 +121,7 @@ I use OpenAI as my only paid model provider. OpenAI alone is enough to run Genie
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Optional free-tier fallback after OpenAI. Only enable it with a free model and account spending controls. |
 | `DATABASE_URL` | Use a Neon PostgreSQL connection string or leave blank for local SQLite. |
 | `APP_ORIGIN` | Use `http://localhost:3000` locally. Leave `BACKEND_ORIGIN` and `FRONTEND_ORIGIN` blank for local development. |
+| `NEXT_PUBLIC_TINYASR_BASE_URL` | Leave blank for Twiggy’s hosted voice files. Set only if you host a compatible mirror. |
 
 Run `npm run dev` and open [localhost:3000](http://localhost:3000). Without model keys, only simple commands work. For a production build, run `npm run build` followed by `npm start`.
 
@@ -112,7 +182,7 @@ I ran [120 scenarios](reports/planner.md) on a local production build with OpenA
 | Input / output tokens | 25,406 / 3,970 | 67,705 / 9,300 |
 | Estimated model cost | $0.004526 (₹0.42) | $0.011421 (₹1.05) |
 
-The 40 intents are included in the full run. I checked eligible orders through approval and compared the saved order with the preview. A correct clarification, refusal or no-match also counts as a pass when the scenario calls for it.
+The 40 intents are included in the full run. These results cover text chat and MCP. They do not measure speech recognition accuracy. I checked eligible orders through approval and compared the saved order with the preview. A correct clarification, refusal or no-match also counts as a pass when the scenario calls for it.
 
 I counted 211 MCP calls and timed 128 chat replies, excluding setup and state inspection. I estimated model cost at $0.10 (₹9.20) per million input tokens and $0.50 (₹46) per million output tokens at **US$1 = ₹92**. This excludes hosting, database fees and cache adjustments.
 
@@ -122,6 +192,7 @@ I passed 27/28 multi-turn chat cases (M4), 20/20 chat guardrails and 32/32 direc
 
 ### Other checks
 
+- For the voice release, all 88 application tests passed, including checks for spoken approval, retries and invalid input. In Chrome, both WebAssembly builds transcribed a sample and returned empty text for silence. Both heard “garlic naan” as “garlic non,” so check the dish names before confirming.
 - I ran 85 application tests and 6 simulator checks. All passed, along with TypeScript and both the full-server and frontend-only production builds. The local MCP, commerce, chat and four-turn conversation checks passed, including the full two-minute delivery lifecycle.
 - I verified the public homepage, guest login, health endpoint and MCP contract separately. A mobile guest added a dish to the shared cart. I saw both lines on the host screen and kept them after ending sharing. MCP Inspector listed ten tools and read an empty cart both locally and over HTTPS. It reported 20 output-schema portability warnings and zero errors on each endpoint. The planner results above apply to my local build.
 - The OpenAI provider probe returned the requested two portions. Both optional free-tier probes timed out. I measured the simulator with OpenAI alone.
@@ -153,4 +224,4 @@ With the app running on `localhost:3000`, I use a second terminal for integratio
 
 ## AI usage log
 
-I’m Sourish. I designed and engineered Twiggy Genie and made the product, architecture and deployment decisions myself. I used Codex only for help with coding and testing.
+I’m Sourish. I designed and engineered Twiggy Genie and made the product, architecture and deployment decisions myself. I used Codex for help with coding, testing and documentation.

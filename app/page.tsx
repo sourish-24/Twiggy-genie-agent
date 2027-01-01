@@ -20,6 +20,8 @@ import { activityStep, type ActivityStep } from "./activity";
 import { TaskChecklist } from "./task-checklist";
 import type { TaskRow } from "../lib/tasks";
 import { GroupControls } from "./group-controls";
+import { VoiceComposer } from "./voice-composer";
+import type { Voice } from "../lib/voice";
 import { DishMeta, DishPrice, DishFooter, DishThumb } from "./dish-card";
 import type { HostGroup } from "../lib/group";
 async function api(path: string, body: any = {}) {
@@ -94,7 +96,7 @@ export default function Page() {
   const tasks: TaskRow[] = pending ? liveTasks : state?.tasks ?? [];
   const [clearing, setClearing] = useState(false);
   const waiting = pending || state?.waiting;
-  const [retry, setRetry] = useState<{ message: string; id: string } | null>(
+  const [retry, setRetry] = useState<{ message: string; id: string; voice?: Voice } | null>(
     null,
   );
   const [error, warn] = useState("");
@@ -282,7 +284,7 @@ export default function Page() {
       setActing(false);
     }
   }
-  async function send(message: string, id: string = crypto.randomUUID(), keepDraft = false) {
+  async function send(message: string, id: string = crypto.randomUUID(), keepDraft = false, voice?: Voice) {
     if (!message.trim() || blocked || cartQueue.busy) return;
     warn("");
     if (!keepDraft) type("");
@@ -297,7 +299,7 @@ export default function Page() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message, turn_id: id,
+          message, turn_id: id, voice,
           expected_revision: stateRef.current.cart.revision,
           expected_chat_version: stateRef.current.chatVersion,
         }),
@@ -324,7 +326,7 @@ export default function Page() {
           if (data.tasks) setLiveTasks(data.tasks);
           const step = activityStep(data);
           if (step) log((t) => [...t, step]);
-          if (data.retryable) setRetry({ message, id });
+          if (data.retryable) setRetry({ message, id, voice });
           if (data.text) {
             reply += data.text;
             stream(reply);
@@ -336,7 +338,7 @@ export default function Page() {
           next.cart.revision >= stateRef.current.cart.revision) applyState(next);
       if (next.history.at(-1) !== reply) warn(reply);
     } catch (e) {
-      setRetry({ message, id });
+      setRetry({ message, id, voice });
       warn((e as Error).message);
     } finally {
       setPending("");
@@ -430,7 +432,9 @@ export default function Page() {
                       </div>
                       <h1>What are you craving?</h1>
                       <p>
-                        Meet Genie, your personal AI food ordering assistant.
+                        Meet Genie, your personal AI food ordering assistant,
+                        <br />
+                        with voice chat powered by TinyASR.
                       </p>
                       <div className="intro-prompts">
                         <div className="intro-label">Try asking</div>
@@ -572,6 +576,10 @@ export default function Page() {
                         <div className="dish-card" key={d.id}>{body}</div>
                       );
                     });
+                    const text = i % 2 ? m : m.slice(6);
+                    const voiceMatch =
+                      !(i % 2) &&
+                      text.match(/^(Voice · \d+s)(?: · ([\s\S]+))?$/);
                     const replyEl = (
                       <div
                         className={i % 2 ? "reply" : "bubble"}
@@ -579,7 +587,9 @@ export default function Page() {
                       >
                         {suggestion?.numbers && search
                           ? (cards?.length ? "Matches at " + active.restaurant + "." : "No dishes from " + active.restaurant + " on this page.")
-                          : i % 2 ? m : m.slice(6)}
+                          : voiceMatch
+                            ? <><b>{voiceMatch[1]}</b>{voiceMatch[2] && <><br />{voiceMatch[2]}</>}</>
+                            : text}
                       </div>
                     );
                     return (
@@ -675,14 +685,14 @@ export default function Page() {
           {!waiting && !retry && state?.interrupted && (
             <button
               onClick={() =>
-                send(state.interrupted.message, state.interrupted.id)
+                send(state.interrupted.message, state.interrupted.id, true, state.interrupted.voice)
               }
             >
               Resume interrupted message
             </button>
           )}
           {!waiting && retry && (
-            <button onClick={() => send(retry.message, retry.id)}>
+            <button onClick={() => send(retry.message, retry.id, true, retry.voice)}>
               Retry message
             </button>
           )}
@@ -693,19 +703,26 @@ export default function Page() {
               send(input);
             }}
           >
-            <input
-              aria-label="Message Genie"
-              placeholder="Ask Genie for food…"
-              value={input}
-              onChange={(e) => type(e.target.value)}
-            />
-            <button
-              className="primary icon"
-              disabled={blocked || saving || !input.trim()}
-              aria-label="Send"
+            <VoiceComposer
+              revision={`${state?.chatVersion}-${cart?.revision}`}
+              disabled={blocked || saving}
+              names={[...(cart?.items ?? []), ...(state?.suggestions?.[latestPicks]?.choices ?? []).slice(0, 8)].map(d => d.name)}
+              onSend={voice => send(`Voice · ${voice.durationSec}s`, undefined, true, voice)}
             >
-              <ArrowUp />
-            </button>
+              <input
+                aria-label="Message Genie"
+                placeholder="Ask Genie for food…"
+                value={input}
+                onChange={(e) => type(e.target.value)}
+              />
+              <button
+                className="primary icon"
+                disabled={blocked || saving || !input.trim()}
+                aria-label="Send"
+              >
+                <ArrowUp />
+              </button>
+            </VoiceComposer>
           </form>
         </section>
         <div

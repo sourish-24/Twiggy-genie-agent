@@ -119,8 +119,12 @@ async function session(
       });
     },
   );
-  async function send(message: string, id = crypto.randomUUID()) {
-    const events = (await (await chat(token, message, id)).text())
+  async function send(
+    message: string,
+    id = crypto.randomUUID(),
+    voice?: unknown,
+  ) {
+    const events = (await (await chat(token, message, id, { voice })).text())
       .trim()
       .split("\n")
       .map((x) => JSON.parse(x));
@@ -143,6 +147,87 @@ async function session(
     },
   };
 }
+
+test("a spoken yes with a live preview can only review, even if the submitted message is yes", async (t) => {
+  const { send, calls, plans, state } = await session(
+    t,
+    [task("preview", "")],
+    undefined,
+    {
+      plan: { spoken_request: "yes" },
+    },
+  );
+  await send("preview");
+  const id = crypto.randomUUID();
+  const voice = { en: "Yes", hi: "हाँ", durationSec: 2 };
+  const review = await send("yes", id, voice);
+  assert.match(review.answer, /Type “yes”/);
+  assert.equal(plans.length, 1);
+  assert.deepEqual(calls, ["preview_order", "preview_order"]);
+  assert.equal((await state()).orders.length, 0);
+  await send("Voice · 2s", id, voice);
+  assert.equal(plans.length, 1);
+  await assert.rejects(
+    send("Voice · 2s", id, { ...voice, hi: "नहीं" }),
+    /TURN_CONFLICT/,
+  );
+  await assert.rejects(send("Voice · 2s", id), /TURN_CONFLICT/);
+  await send("yes");
+  assert.equal((await state()).orders.length, 1);
+});
+
+test("a dual transcript is one redacted plan and a retry resumes the same edit", async (t) => {
+  const { send, state, plans, interrupt } = await session(
+    t,
+    [remove, add],
+    undefined,
+    {
+      plan: { spoken_request: "Remove Jeera Rice and add two Dal Makhani" },
+    },
+  );
+  const id = crypto.randomUUID();
+  const voice = {
+    en: "Remove rice, add two dal at Secret street 9",
+    hi: "चावल हटाओ दो दाल Secret street 9",
+    durationSec: 5,
+  };
+  interrupt();
+  await send("Voice · 5s", id, voice);
+  assert.equal(plans.length, 1);
+  assert.deepEqual(plans[0].voice, {
+    en: "Remove rice, add two dal at [address]",
+    hi: "चावल हटाओ दो दाल [address]",
+  });
+  assert.deepEqual((await state()).turns?.[id].voice, voice);
+  await send("Voice · 5s", id, voice);
+  assert.equal(plans.length, 1);
+  assert.deepEqual((await state()).cart, { D1807: 2 });
+  assert.equal((await state()).turns?.[id].voice, undefined);
+  assert.match(
+    (await state()).history.at(-2)!,
+    /Voice · 5s · Remove Jeera Rice/,
+  );
+});
+
+test("invalid or unavailable voice input cannot fall back to text commands", async (t) => {
+  const { send, calls, state } = await session(t);
+  for (const voice of [
+    null,
+    {},
+    { en: "...", hi: " ", durationSec: 1 },
+    { en: "yes", hi: "", durationSec: 61 },
+    { en: "yes", hi: "", durationSec: 1, audio: "data" },
+  ])
+    await assert.rejects(send("yes", undefined, voice), /INVALID_VOICE/);
+  const result = await send("make it two", undefined, {
+    en: "make it two",
+    hi: "",
+    durationSec: 2,
+  });
+  assert.ok(result.events.some((e) => e.retryable));
+  assert.deepEqual(calls, []);
+  assert.deepEqual((await state()).cart, { D1806: 1 });
+});
 
 test("an unnamed quantity cannot target the last addition, even with a plausible model ID", async (t) => {
   const { send, state, plans, calls } = await session(

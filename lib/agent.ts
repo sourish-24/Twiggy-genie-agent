@@ -213,6 +213,8 @@ export async function chat(
       });
       const report = (attempt: Attempt) => emit({ attempt });
       async function call(name: string, args: any = {}) {
+        if (turn.voice && (name === "place_order" || name === "cancel_order"))
+          throw Error("TYPED_CONFIRMATION_REQUIRED");
         if (++calls > 8) throw Error("TOOL_LIMIT");
         const key = calls + "-" + name;
         if (
@@ -256,13 +258,17 @@ export async function chat(
           ),
         );
         emit({ activity: "Reading your request" });
-        const fullText = message.trim().toLowerCase();
+        // Neither ASR hypothesis is an exact command or an approval.
+        const fullText = turn.voice ? "" : message.trim().toLowerCase();
         // Refuse an explicit unlabelled allergy before any selection can mutate the cart.
-        const allergy = fullText.match(
-          /\ballergic to (tree[ _-]nuts?|[a-z_-]+)\b/,
-        );
-        if (allergy && !labelledAllergens.has(alias(allergy[1])))
-          throw Error("UNKNOWN_ALLERGEN");
+        function checkAllergies(request: string) {
+          const allergy = request.match(
+            /\ballergic to (tree[ _-]nuts?|[a-z_-]+)\b/,
+          );
+          if (allergy && !labelledAllergens.has(alias(allergy[1])))
+            throw Error("UNKNOWN_ALLERGEN");
+        }
+        checkAllergies(fullText);
         const items = snapshot.cart.items;
         const active = items[0];
         function emptySearch() {
@@ -325,7 +331,7 @@ export async function chat(
           return resultSummary(suggestions);
         }
         const mixed = splitAddBrowse(fullText);
-        const text = mixed?.add ?? fullText;
+        let text = mixed?.add ?? fullText;
         if (/^(yes|confirm|haan|yes please)[.!]?$/.test(text)) {
           if (!snapshot.preview) return "Please review your cart first.";
           const order = await call("place_order", {
@@ -473,7 +479,9 @@ export async function chat(
             cart.eta +
             " min · " +
             cart.address +
-            ". Shall I place this order?"
+            (turn.voice
+              ? ". Type “yes” to place this order."
+              : ". Shall I place this order?")
           );
         }
         if (/^(checkout|preview|review order)$/.test(text)) return preview();
@@ -516,6 +524,7 @@ export async function chat(
           return decision.question;
         }
         if (decision.kind === "edit") {
+          if (turn.voice) checkAllergies(decision.input.request);
           return executeEdits(decision.input, snapshot, progress, {
             call,
             review: preview,
@@ -530,6 +539,11 @@ export async function chat(
           });
         }
         const plan = decision.kind === "catalogue" ? decision.plan : undefined;
+        // Only after command routing, use the reconciled wording for catalogue filters.
+        if (turn.voice) {
+          text = plan?.spoken_request?.toLowerCase() ?? "";
+          checkAllergies(text);
+        }
         if (plan && !plan.tasks.some((t) => t.action === "add")) {
           const first = plan.tasks[0];
           progress.plan(
@@ -598,7 +612,10 @@ export async function chat(
           );
           return matches.length === 1 ? matches[0] : undefined;
         };
-        const replyLine = snapshot.pendingQuantity && resolveLine(text);
+        const replyLine =
+          !turn.voice && snapshot.pendingQuantity
+            ? resolveLine(text)
+            : undefined;
         const quantityLine =
           replyLine ??
           (namedEdit
@@ -693,6 +710,7 @@ export async function chat(
               ].includes(sideName),
             ));
         const direct =
+          turn.voice ||
           (plan && !snapshot.pendingChoice) ||
           replyLine ||
           namedEdit ||
@@ -712,7 +730,7 @@ export async function chat(
           pendingChoice = snapshot.pendingChoice;
           return direct;
         }
-        const context = modelContext(snapshot, message);
+        const context = modelContext(snapshot, turn.message);
         const intent = plan ? catalogueIntent(plan) : null;
         if (!intent && route.mixed)
           return "Which dish should I replace, and what should take its place? I haven’t changed your cart.";
@@ -760,13 +778,13 @@ export async function chat(
         if (
           action === "track" ||
           action === "cancel" ||
-          /^(track|cancel) my order/.test(text)
+          (!turn.voice && /^(track|cancel) my order/.test(text))
         ) {
           if (!snapshot.order) return "You have no recent order.";
           if (action === "cancel" && !/\b(cancel|radd|rok do)\b/.test(text))
             return "Would you like to cancel your most recent order?";
           const order = await call(
-            action === "cancel" || text.startsWith("cancel")
+            action === "cancel" || (!turn.voice && text.startsWith("cancel"))
               ? "cancel_order"
               : "track_order",
             { order_id: snapshot.order.order_id },

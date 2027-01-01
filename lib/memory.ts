@@ -112,7 +112,11 @@ export function conversation(s: State, message = "") {
   };
 }
 
-export function modelContext(s: Turn["snapshot"], message: string) {
+export function modelContext(
+  s: Turn["snapshot"],
+  message: string,
+  voice?: Turn["voice"],
+) {
   const { city, diet, allergens, budget, address } = s.profile;
   const last = s.history.at(-1);
   return {
@@ -170,6 +174,9 @@ export function modelContext(s: Turn["snapshot"], message: string) {
     summary: s.summary,
     history: s.history,
     message: redact(message, address),
+    ...(voice && {
+      voice: { en: redact(voice.en, address), hi: redact(voice.hi, address) },
+    }),
   };
 }
 

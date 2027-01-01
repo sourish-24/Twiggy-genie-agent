@@ -91,6 +91,8 @@ export type State = {
 };
 export type Turn = {
   message: string;
+  voice?: import("./voice").Voice;
+  voiceDigest?: string;
   snapshot: {
     profile: Profile;
     history: string[];

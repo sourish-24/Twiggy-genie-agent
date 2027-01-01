@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
             : null,
         interrupted:
           active && active.until > 0 && active.until <= Date.now()
-            ? { id: active.id, message: s.turns?.[active.id]?.message }
+            ? { id: active.id, message: s.turns?.[active.id]?.message, voice: s.turns?.[active.id]?.voice }
             : null,
         profile: s.profile,
         group: hostGroup(s),
@@ -157,7 +157,7 @@ export async function POST(req: NextRequest) {
       },
       { status: message === "UNAUTHORIZED" ? 401 : message === "GROUP_CLOSED" ? 410 :
           message === "JOIN_REQUIRED" ? 403 :
-          ["PORTION_CHANGED","CART_CHANGED","TURN_IN_PROGRESS","NAME_TAKEN","GROUP_FULL"].includes(message) ? 409 : 400 },
+          ["PORTION_CHANGED","CART_CHANGED","TURN_IN_PROGRESS","TURN_CONFLICT","NAME_TAKEN","GROUP_FULL"].includes(message) ? 409 : 400 },
     );
   }
 }

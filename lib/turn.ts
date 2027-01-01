@@ -1,10 +1,12 @@
 import { transact, type Turn, type State, type Suggestions } from "./store";
 import { execute } from "./commerce";
 import { z } from "zod";
-import { conversation, memoryJob } from "./memory";
+import { conversation, memoryJob, redact } from "./memory";
+import { createHash } from "node:crypto";
 import { ordersBeforeChat } from "./chat-orders";
 import { scopeCards } from "./results";
 import { hostGroup } from "./group";
+import { parseVoice } from "./voice";
 
 export function clearChat(s: State) {
   if (s.activeTurn && s.activeTurn.until > Date.now())
@@ -32,6 +34,7 @@ export function clearChat(s: State) {
 }
 
 export type ExpectedState = {
+  voice?: unknown;
   expected_revision?: number;
   expected_chat_version?: number;
 };
@@ -43,12 +46,21 @@ export async function beginTurn(
   expected: ExpectedState = {},
 ) {
   const id = z.string().uuid().parse(requestId);
+  const voice = parseVoice(expected.voice);
+  const voiceDigest =
+    voice && createHash("sha256").update(JSON.stringify(voice)).digest("hex");
+  // The client-supplied display text must never authorize a voice action.
+  if (voice) message = `Voice · ${voice.durationSec}s`;
   const lease = crypto.randomUUID();
   const turn = await transact(token, (s) => {
     s.ordersAtClear ??= ordersBeforeChat(s);
     s.turns ??= {};
     const prior = s.turns[id];
-    if (prior && prior.message !== message) throw Error("TURN_CONFLICT");
+    if (
+      prior &&
+      (prior.message !== message || prior.voiceDigest !== voiceDigest)
+    )
+      throw Error("TURN_CONFLICT");
     if (prior?.answer) return prior;
     if (s.activeTurn && s.activeTurn.until > Date.now())
       throw Error("TURN_IN_PROGRESS");
@@ -66,11 +78,15 @@ export async function beginTurn(
     s.activeTurn = { id, lease, until: Date.now() + 120000 };
     s.chatVersion = (s.chatVersion ?? 0) + 1;
     if (prior) return prior;
+    // Superseded turns cannot be resumed. Only the digest is needed for replay.
+    for (const old of Object.values(s.turns)) delete old.voice;
     const preview = s.preview?.id === s.shownPreview ? s.preview : undefined;
     delete s.shownPreview;
     for (const old of Object.keys(s.turns).slice(0, -9)) delete s.turns[old];
     const next: Turn = {
       message,
+      voice,
+      voiceDigest,
       steps: {},
       snapshot: {
         profile: s.profile,
@@ -150,7 +166,15 @@ export async function beginTurn(
         );
         s.suggestions = [...previous, suggestions ?? null].slice(-keep / 2);
         s.chatVersion = (s.chatVersion ?? 0) + 1;
-        s.history = [...s.history, "You · " + message, answer].slice(-keep);
+        const rendered =
+          current.voice &&
+          (current.steps.plan as { spoken_request?: string } | undefined)
+            ?.spoken_request;
+        const label = rendered
+          ? message + " · " + redact(rendered, s.profile.address)
+          : message;
+        s.history = [...s.history, "You · " + label, answer].slice(-keep);
+        delete current.voice;
         current.answer = answer;
         delete current.snapshot.shares;
         current.steps = {};

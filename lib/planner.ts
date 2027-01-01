@@ -68,8 +68,8 @@ export async function planTurn(
   activity: (label: string) => void,
   report: (attempt: Attempt) => void,
 ): Promise<Decision> {
-  const { snapshot, message } = turn;
-  const text = message.trim().toLowerCase();
+  const { snapshot, message, voice } = turn;
+  let text = voice ? "" : message.trim().toLowerCase();
   const pending = snapshot.pendingPlan;
   const revision = snapshot.cart.revision;
   const ask = (question: string, keepChoice = false): Decision => ({
@@ -83,7 +83,7 @@ export async function planTurn(
       ? ask(answer, true)
       : { kind: "edit", input: answer };
   }
-  const selection = pending && continuePlan(pending, text, revision);
+  const selection = !voice && pending && continuePlan(pending, text, revision);
   if (selection) return resume(selection);
   // A request to ask about preferences takes precedence over an earlier
   // suggestion to pick something. Do not search or mutate while asking.
@@ -106,22 +106,24 @@ export async function planTurn(
   // Exact controls need no inference. The restricted fallback also supports
   // local development and obvious exchanges during provider outages.
   const local =
-    !providers().length ||
-    route.exclusion ||
-    simpleBrowse ||
-    /^add #\d+[.!]?$/.test(text);
+    !voice &&
+    (!providers().length ||
+      route.exclusion ||
+      simpleBrowse ||
+      /^add #\d+[.!]?$/.test(text));
   const offline = local ? offlineEdits(text) : undefined;
   async function propose() {
     if (local) return offline ?? null;
     activity("Planning your request");
     try {
-      const context = JSON.stringify(modelContext(snapshot, message));
+      const context = JSON.stringify(modelContext(snapshot, message, voice));
       return await withFallback(
-        (provider) => interpret(provider, context),
+        (provider) => interpret(provider, context, !!voice),
         report,
       );
     } catch (error) {
-      if ((error as Error).message !== "PROVIDERS_UNAVAILABLE") throw error;
+      if (voice || (error as Error).message !== "PROVIDERS_UNAVAILABLE")
+        throw error;
       activity("Checking for a direct match");
       const fallback = offlineEdits(text);
       if (fallback) return fallback;
@@ -139,7 +141,21 @@ export async function planTurn(
   const proposal = await turn.step("plan", propose);
   if (!proposal) return { kind: "local" };
   // Diet is applied by commerce independently of a restaurant's cuisine.
-  const plan = { ...proposal };
+  const plan: Plan = { ...proposal };
+  if (voice) {
+    text = plan.spoken_request?.trim().toLowerCase() ?? "";
+    if (!text && !plan.tasks.some((t) => t.action === "clarify"))
+      return ask(
+        "I couldn’t make out that request. Could you repeat it or type it?",
+      );
+  }
+  if (
+    voice &&
+    (plan.override_price_limit || plan.tasks.some((t) => t.action === "cancel"))
+  )
+    return ask(
+      "Please type your request to cancel or change a price limit. What else can I help with?",
+    );
   if (
     /^jain(?: food| cuisine)?$/i.test(plan.cuisine?.trim() ?? "") &&
     (snapshot.profile.diet === "jain" || /\bjain\b/.test(text))
