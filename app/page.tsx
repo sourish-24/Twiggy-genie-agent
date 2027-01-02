@@ -349,7 +349,7 @@ export default function Page() {
     <>
       <header>
         <strong className="brand">
-          <BrandLogo size={32} />
+          <BrandLogo />
           <b className="brand-wordmark">
             Twiggy <span className="brand-sub">Genie</span>
           </b>
@@ -391,8 +391,15 @@ export default function Page() {
       </header>
       <main style={{ "--cart-width": cartWidth + "px" } as CSSProperties}>
         <section>
-          <article ref={articleRef}>
-            {(() => {
+          <article ref={articleRef} aria-busy={!state || undefined}>
+            {!state ? (
+              <div className="skel-chat" role="status" aria-label="Loading">
+                <div className="skel skel-bubble" />
+                <div className="skel skel-line" />
+                <div className="skel skel-card" />
+                <div className="skel skel-card" />
+              </div>
+            ) : (() => {
               const showTrace =
                 !!trace.length &&
                 (!!waiting || !!state?.history.length || !!error);
@@ -427,9 +434,6 @@ export default function Page() {
                 <>
                   {!state?.history.length && !waiting && !state?.interrupted ? (
                     <div className="intro">
-                      <div className="intro-mark-wrap">
-                        <BrandLogo size={56} className="intro-logo" />
-                      </div>
                       <h1>What are you craving?</h1>
                       <p>
                         Meet Genie, your personal AI food ordering assistant,
@@ -751,7 +755,14 @@ export default function Page() {
           {panel==="cart" && error && <p role="alert">{error}</p>}
           {panel==="cart" && syncFailed && <button onClick={sync}>Retry sync</button>}
           {cart && <GroupControls group={group} cart={cart} disabled={blocked || saving} manage={manageGroup}/>}
-          {!cart?.items.length ? (
+          {!state ? (
+            <div className="skel-cart" aria-hidden="true">
+              <div className="skel skel-group" />
+              <div className="skel skel-item" />
+              <div className="skel skel-item" />
+              <div className="skel skel-line wide" />
+            </div>
+          ) : !cart?.items.length ? (
             <div className="empty">
               <ShoppingBag size={30} />
               <p>Your cart is empty</p>
@@ -1047,14 +1058,9 @@ export default function Page() {
                 {panel === "profile" && state ? (
                   <>
                     {error && <small role="alert">{error}</small>}
-                    <div className="modal-actions">
-                      <button className="primary" disabled={acting || saving || !!waiting}>
-                        Save
-                      </button>
-                      <button type="button" onClick={() => act("logout")}>
-                        Sign out
-                      </button>
-                    </div>
+                    <button disabled={acting || saving || !!waiting}>
+                      Save
+                    </button>
                   </>
                 ) : (
                   <button className="primary" disabled={acting || saving || !!waiting}>

@@ -104,11 +104,11 @@
   background: #fafafa;
   color: #171717;
 }
+.guest-tools button[aria-pressed="true"]:hover:not(:disabled) {
+  background: #e5e5e5;
+}
 .guest-counter[aria-busy="true"] {
   opacity: 0.55;
-}
-.guest-counter button {
-  background: #303030;
 }
 .guest-error {
   position: sticky;

@@ -160,7 +160,7 @@ export default function GroupOrder() {
     <div className="guest-order">
       <header>
         <strong className="brand">
-          <BrandLogo size={32} />
+          <BrandLogo />
           <b className="brand-wordmark">
             Twiggy <span className="brand-sub">Genie</span>
           </b>

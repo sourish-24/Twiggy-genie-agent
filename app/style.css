@@ -109,13 +109,10 @@ strong,
   }
 }
 .clear-chat {
-  background: transparent;
-  border-color: transparent;
   color: #bdbdbd;
 }
-.clear-chat:hover {
-  background: #242424;
-  color: white;
+.clear-chat:hover:not(:disabled) {
+  color: #fafafa;
 }
 .header-actions {
   display: flex;
@@ -179,20 +176,32 @@ button,
 input,
 select {
   font: inherit;
-  background: #222;
   color: inherit;
-  border: 1px solid #383838;
   border-radius: 24px;
   padding: 10px 15px;
   min-height: 44px;
+}
+input,
+select {
+  background: #222;
+  border: 1px solid #383838;
+}
+:is(input, select):focus {
+  outline: none;
 }
 button {
   cursor: pointer;
   justify-content: center;
   font-size: 14px;
+  background: transparent;
+  border: 1px solid transparent;
 }
-button:hover {
-  border-color: #aaa;
+button:hover:not(:disabled) {
+  background: #222;
+}
+:is(.dish-card, .cart-item, .group-card-body, .composer, .modal, aside.open)
+  button:not(.primary, .menu-link, .group-start-btn):hover:not(:disabled) {
+  background: #2e2e2e;
 }
 button:disabled {
   opacity: 0.45;
@@ -283,46 +292,17 @@ main > section > button {
   min-height: 100%;
   padding: 24px 0 16px;
 }
-.intro-mark-wrap {
-  position: relative;
-  display: grid;
-  place-items: center;
-  margin-bottom: 6px;
-}
-.intro-mark-wrap::before {
-  content: "";
-  position: absolute;
-  inset: -14px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(23, 62, 118, 0.42) 0%,
-    rgba(23, 62, 118, 0) 70%
-  );
-  pointer-events: none;
-}
-.intro-logo {
-  position: relative;
-  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45));
-}
-.mark {
-  background: #282828;
-  padding: 15px;
-  border-radius: 18px;
-  display: grid;
-  place-items: center;
-}
 h1 {
   font-size: clamp(2rem, 1.35rem + 2.4vw, 3.15rem);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.038em;
   text-wrap: balance;
-  margin: 18px 0 0;
+  margin: 0;
 }
 .intro > p {
   margin: 12px 0 0;
-  max-width: 56ch;
+  max-width: 72ch;
   color: #a3a3a3;
   font-size: 1rem;
   line-height: 1.55;
@@ -428,20 +408,14 @@ button.icon {
   min-width: 0;
   border: 0;
   background: transparent;
-  outline: none;
-}
-.composer input:focus,
-.composer input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-.composer:focus-within {
-  border-color: #aaa;
 }
 .primary {
   background: #fafafa;
   color: #171717;
   font-weight: bold;
+}
+.primary:hover:not(:disabled) {
+  background: #e5e5e5;
 }
 aside {
   padding: 30px 24px;
@@ -459,6 +433,52 @@ aside {
 .empty p {
   margin-bottom: 0;
   color: white;
+}
+.skel-chat,
+.skel-cart {
+  display: grid;
+  gap: 14px;
+}
+.skel {
+  border-radius: 16px;
+  background: linear-gradient(90deg, #222 25%, #2c2c2c 50%, #222 75%);
+  background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skel {
+    animation: skel-shimmer 1.4s ease-in-out infinite;
+  }
+}
+@keyframes skel-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.skel-bubble {
+  width: min(260px, 65%);
+  height: 46px;
+  margin-left: auto;
+  border-radius: 20px;
+}
+.skel-line {
+  width: 55%;
+  height: 22px;
+  border-radius: 8px;
+}
+.skel-line.wide {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  border-radius: 24px;
+}
+.skel-card {
+  height: 120px;
+}
+.skel-group {
+  height: 92px;
+}
+.skel-item {
+  height: 104px;
 }
 .line {
   padding: 18px 0;
@@ -761,7 +781,12 @@ button.icon.dish-add-btn {
   background: transparent;
   text-decoration: none;
 }
-.menu-link:hover { color: #fafafa; text-decoration: underline; text-underline-offset: 2px; }
+.menu-link:hover:not(:disabled) {
+  background: transparent;
+  color: #fafafa;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .dish-card .grow {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -962,11 +987,6 @@ aside > .cart-item:first-of-type {
 }
 .modal-prefs strong {
   margin-bottom: 0;
-}
-.modal-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
 }
 .account-value {
   color: #fafafa;
