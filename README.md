@@ -19,47 +19,10 @@ When you tap **Send**, Genie receives both transcripts and the duration. The [ex
 
 ### How a voice note becomes a cart edit
 
-```mermaid
-flowchart TB
-    subgraph browser["1 · In your browser"]
-        pcm["Hinglish voice note<br/>16 kHz mono · Float32 PCM"] --> note["Preview recording<br/>Play back or delete"]
-        pcm -->|Stop recording| en["TinyASR · English pass"]
-        assets["Vercel assets or cache<br/>Wasm, language packs<br/>and Silero speech detection"] --> en
-        hints["Hints for both passes<br/>Cart + up to 8 recent dishes<br/>32 names maximum"] -.-> en
-        en -->|Same recording| hi["TinyASR · Hindi pass"]
-        en -->|English text| ready["Speech detected<br/>Send is enabled"]
-        hi -->|Hindi text| ready
-        note --> ready
-    end
-
-    ready -->|Send via Vercel| api["POST /api/chat<br/>voice.en and voice.hi<br/>voice.durationSec"]
-
-    subgraph server["2 · Genie on Railway"]
-        api --> plan["One LLM planning call<br/>Resolve dish and quantity"]
-        memory[("Neon Postgres<br/>Cart, shown dishes, profile<br/>and chat summary")] --> plan
-        plan -->|Unclear| ask["Ask one question<br/>Keep the cart unchanged"]
-        plan -->|Clear| check["MCP · get_menu<br/>Check diet, allergens and limits"]
-        check -->|Both edits allowed| edit["MCP · set_cart_items<br/>Jeera Rice × 0<br/>Dal Makhani × 2"]
-        edit --> preview["MCP · preview_order<br/>Items, total, address, ETA"]
-    end
-
-    preview -->|Spoken yes| wait["Wait for manual approval"]
-    preview -->|Type yes or tap Confirm| approve["MCP · place_order<br/>Check the confirmation ID"]
-    approve -->|Over budget or above ₹2,000| extra["Ask again and wait<br/>for a second approval"]
-    approve -->|Within both limits| order(["Order placed"])
-    extra -->|Confirm with a new ID| order
-
-    classDef local fill:#173e76,stroke:#79afff,color:#fff
-    classDef action fill:#144e43,stroke:#63d7ae,color:#fff
-    classDef pause fill:#633e13,stroke:#efba67,color:#fff
-    classDef info fill:#f0f5fa,stroke:#869db6,color:#142e49
-    class pcm,assets,hints,note,api,memory,check,approve info
-    class en,hi,ready local
-    class plan,edit,preview,order action
-    class ask,wait,extra pause
-    style browser fill:transparent,stroke:#6996c4
-    style server fill:transparent,stroke:#429580
-```
+<picture>
+  <source media="(max-width: 720px)" srcset="docs/voice-flow-mobile.svg">
+  <img src="docs/voice-flow.svg" alt="TinyASR transcribes the same voice note in English and Hindi on your device. Only text and duration go to Genie, which checks the request against the menu and your preferences, then previews the cart for your approval.">
+</picture>
 
 **Checkout stays manual.** Review the preview and type “yes” or use the confirmation button. Voice cannot place or cancel an order. Genie asks again above ₹2,000 or your default budget.
 

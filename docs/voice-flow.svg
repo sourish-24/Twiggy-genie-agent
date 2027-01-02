@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="816" height="308" viewBox="0 0 816 308" role="img" aria-labelledby="title desc">
+  <title id="title">How a Hinglish voice note becomes a cart edit</title>
+  <desc id="desc">TinyASR runs English and Hindi passes locally. Genie receives the transcripts and duration, plans one edit, checks the menu and restrictions, and shows the new cart for approval.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; }
+    .heading { font-size: 14px; font-weight: 700; letter-spacing: 1.4px; }
+    .number { font-size: 15px; font-weight: 700; text-anchor: middle; }
+    .label { font-size: 18px; font-weight: 700; fill: #f8fafc; }
+    .detail { font-size: 15px; fill: #d0dce6; }
+    .pill { font-size: 14px; font-weight: 700; }
+  </style>
+  <g transform="translate(1 1)">
+    <rect width="382" height="306" rx="16" fill="#141e2c" stroke="#334962"/>
+    <g transform="translate(22 19)" stroke="#8ec5ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="0" y="1" width="20" height="16" rx="3"/><path d="M0 6H20M4 3.5h.5M7 3.5h.5"/></g>
+    <text class="heading" x="59" y="33" fill="#8ec5ff">IN YOUR BROWSER</text>
+    <path transform="translate(289 28)" d="M0 -2v4m6 -8v12m6 -17v22m6 -18v14m6 -10v6m6 -8v10m6 -14v18m6 -22v26m6 -20v14m6 -11v8m6 -10v12m6 -10v8m6 -6v4" stroke="#8ec5ff" stroke-width="3" stroke-linecap="round"/>
+    <path d="M18 55H364M32 83V237" stroke="#334962" stroke-width="1.5"/>
+    <g transform="translate(0 83)">
+      <circle cx="32" r="14" fill="#203c60"/>
+      <text class="number" x="32" y="5" fill="#8ec5ff">1</text>
+      <text class="label" x="59" y="6">Record in Hinglish</text>
+      <text class="detail" x="59" y="29">16 kHz mono PCM · up to 60 seconds</text>
+    </g>
+    <g transform="translate(0 153)">
+      <circle cx="32" r="14" fill="#203c60"/>
+      <text class="number" x="32" y="5" fill="#8ec5ff">2</text>
+      <text class="label" x="59" y="6">Run TinyASR twice</text>
+      <text class="detail" x="59" y="29">English first, then Hindi. Both passes</text>
+      <text class="detail" x="59" y="49">use dish names from your cart and menu.</text>
+    </g>
+    <g transform="translate(0 237)">
+      <circle cx="32" r="14" fill="#203c60"/>
+      <text class="number" x="32" y="5" fill="#8ec5ff">3</text>
+      <text class="label" x="59" y="6">Send both transcripts</text>
+      <text class="detail" x="59" y="29">Genie gets the text and duration.</text>
+      <text class="detail" x="59" y="49">The audio stays on your device.</text>
+    </g>
+  </g>
+  <g transform="translate(433 1)">
+    <rect width="382" height="306" rx="16" fill="#122421" stroke="#285047"/>
+    <g transform="translate(22 19)" stroke="#80e2c2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 2Q9 10 16 11Q9 12 8 20Q7 12 0 11Q7 10 8 2ZM17 0v6m-3-3h6"/></g>
+    <text class="heading" x="59" y="33" fill="#80e2c2">GENIE ON RAILWAY</text>
+    <text x="363" y="33" font-family="monospace" font-size="14" text-anchor="end" fill="#80e2c2">POST /api/chat</text>
+    <path d="M18 55H364M32 83V239" stroke="#285047" stroke-width="1.5"/>
+    <g transform="translate(0 83)">
+      <circle cx="32" r="14" fill="#16473c"/>
+      <text class="number" x="32" y="5" fill="#80e2c2">4</text>
+      <text class="label" x="59" y="6">Make one plan</text>
+      <text class="detail" x="59" y="29">The AI reads both transcripts with your</text>
+      <text class="detail" x="59" y="49">cart, profile and chat history from Neon.</text>
+    </g>
+    <g transform="translate(0 161)">
+      <circle cx="32" r="14" fill="#16473c"/>
+      <text class="number" x="32" y="5" fill="#80e2c2">5</text>
+      <text class="label" x="59" y="6">Check the swap</text>
+      <text class="detail" x="59" y="29">Genie uses MCP to check the menu,</text>
+      <text class="detail" x="59" y="49">your diet, allergens and budget.</text>
+    </g>
+    <g transform="translate(0 239)">
+      <circle cx="32" r="14" fill="#16473c"/>
+      <text class="number" x="32" y="5" fill="#80e2c2">6</text>
+      <text class="label" x="59" y="6">Preview the cart</text>
+      <rect x="59" y="14" width="115" height="24" rx="7" fill="#412932"/>
+      <text class="pill" x="69" y="31" fill="#ffc2be">−1 Jeera Rice</text>
+      <rect x="182" y="14" width="137" height="24" rx="7" fill="#16473c"/>
+      <text class="pill" x="192" y="31" fill="#a3f5d3">+2 Dal Makhani</text>
+    </g>
+  </g>
+  <path d="M384 238H398Q408 238 408 228V94Q408 84 418 84H429M422 77L429 84L422 91" fill="none" stroke="#609bd5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
