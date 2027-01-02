@@ -87,13 +87,13 @@ Use one TypeScript repository with pnpm, Next.js App Router, React, plain CSS, L
 
 ## UI standards
 
-- Show the current task checklist above Activity. Show the completed count, a spinner for work in progress and a checkmark for each completed step. Identify paused and failed steps. Persist the latest checklist across reloads.
-- Activity shows the active agent step while waiting and a collapsible history with exact MCP tool names. Keep provider attempts and failover diagnostics out of the visible trace and available for evaluation.
-
-- Use #171717 for the entire app background, #222222 for raised surfaces, #333333 for borders, #FAFAFA for primary text and #BDBDBD for secondary text. Use #173E76 (`--user-bubble-bg`) for sent user message bubbles with #FAFAFA text (updated from #303030 for clearer contrast between user and assistant messages). Use a light primary button with dark text. Reserve color for errors, warnings and success with visible labels.
-- Use one sans-serif family, 16px body, 14px metadata and 24px headings. Use a 4px spacing grid, 16px card radius, 12px control radius and full pills for filters and quick replies. Keep borders thin and surfaces flat.
-- Desktop uses a centered conversation with a live cart alongside. Mobile uses a single column with a sticky composer and a cart sheet showing count and total on its trigger. Keep the preview in chat. Use shared Button, Pill, Input, DishCard, ToolTrace, CartPanel, OrderPreview and OrderStatus components. Render prices, quantities and ETA from server results.
-- Provide keyboard navigation, visible focus, 44px touch targets, accessible status announcements and loading, empty, error and retry states. Collapse tool details behind readable action summaries. Hide tokens, confirmation secrets and private reasoning. Use concise English and mirror Hinglish when requested.
+- Task checklist sits above Activity with completed count, running spinner, checkmarks, and paused/failed states. Persist across reloads. Activity collapses MCP tool names and hides provider/failover diagnostics.
+- Palette: `#171717` background, `#222222` surfaces, `#333333`–`#383838` dividers/input borders, `#FAFAFA` primary text, `#BDBDBD`/`#8F8F8F` secondary text, `#173E76` (`--user-bubble-bg`) for user bubbles and thin rounded-rectangle frames (group cards, Preferences/Account modals, flush restaurant/rating/cuisine pill).
+- **Dark buttons:** No visible border at rest or hover (`background: transparent; border: 1px solid transparent`). Hover uses `#222222` on `#171717` (`#2E2E2E` inside `#222222` surfaces). Light `.primary` / active buttons hover to `#E5E5E5`; `.menu-link` underlines transparently; `.group-start-btn` uses `rgba(255, 255, 255, 0.08)`. Inputs/selects keep `#222222` fill and `#383838` border with no focus outline or border.
+- Fonts: `Plus Jakarta Sans` (`--font-display`) for headings, wordmark, and dish titles; `Inter` (`--font-sans`) for body UI. `16px` card radius, `12px` control/thumb radius, pills for controls/filters.
+- Header (`60px`): cloche/sparkle logo + wordmark on left; borderless icon-only Clear chat, Preferences, and Account buttons on right. Landing omits the hero logo, shows a one-line intro, and uses 2×2 text-only prompt cards. Composer sits at `18px` bottom padding (`12px` mobile).
+- Dish cards: no `#` numbering; centered title above bottom-aligned metadata; stacked price → rating → add button beside a `116×92px` placeholder (reflows below `520px`). Cart omits the desktop heading/icon and shows `Restaurant`, `Delivery address`, and `ETA` right-aligned below **Total** above the divider.
+- Preferences & Account modals use `20px` padding/gaps, hidden scrollbars, `#173E76` / `#222222` cards, and `z-index: 100`. Keep previews in chat, `44px` touch targets, accessible announcements, error/retry states, and concise English/Hinglish.
 
 ## Delivery tracker
 
