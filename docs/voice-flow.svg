@@ -1,70 +1,136 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="816" height="308" viewBox="0 0 816 308" role="img" aria-labelledby="title desc">
-  <title id="title">How a Hinglish voice note becomes a cart edit</title>
-  <desc id="desc">TinyASR runs English and Hindi passes locally. Genie receives the transcripts and duration, plans one edit, checks the menu and restrictions, and shows the new cart for approval.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="2400" viewBox="0 0 1200 1200" role="img" aria-labelledby="title desc" xml:lang="en">
+  <title id="title">Twiggy Genie · How a Hinglish voice order works</title>
+  <desc id="desc">The browser runs TinyASR twice on one note with dish names as hints. After Send, Genie uses both transcripts and order context to plan a single cart change. If the request is clear and passes all checks, the cart preview waits for manual approval.</desc>
   <style>
-    text { font-family: Arial, Helvetica, sans-serif; }
-    .heading { font-size: 14px; font-weight: 700; letter-spacing: 1.4px; }
-    .number { font-size: 15px; font-weight: 700; text-anchor: middle; }
-    .label { font-size: 18px; font-weight: 700; fill: #f8fafc; }
-    .detail { font-size: 15px; fill: #d0dce6; }
-    .pill { font-size: 14px; font-weight: 700; }
+    text { font-family: 'Segoe UI', Arial, 'Nirmala UI', sans-serif; }
+    .code { font-family: Consolas, 'Liberation Mono', monospace; }
+    .hi { font-family: 'Nirmala UI', 'Noto Sans Devanagari', Mangal, sans-serif; }
+    .cap { letter-spacing: 1.9px; }
   </style>
-  <g transform="translate(1 1)">
-    <rect width="382" height="306" rx="16" fill="#141e2c" stroke="#334962"/>
-    <g transform="translate(22 19)" stroke="#8ec5ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="0" y="1" width="20" height="16" rx="3"/><path d="M0 6H20M4 3.5h.5M7 3.5h.5"/></g>
-    <text class="heading" x="59" y="33" fill="#8ec5ff">IN YOUR BROWSER</text>
-    <path transform="translate(289 28)" d="M0 -2v4m6 -8v12m6 -17v22m6 -18v14m6 -10v6m6 -8v10m6 -14v18m6 -22v26m6 -20v14m6 -11v8m6 -10v12m6 -10v8m6 -6v4" stroke="#8ec5ff" stroke-width="3" stroke-linecap="round"/>
-    <path d="M18 55H364M32 83V237" stroke="#334962" stroke-width="1.5"/>
-    <g transform="translate(0 83)">
-      <circle cx="32" r="14" fill="#203c60"/>
-      <text class="number" x="32" y="5" fill="#8ec5ff">1</text>
-      <text class="label" x="59" y="6">Record in Hinglish</text>
-      <text class="detail" x="59" y="29">16 kHz mono PCM · up to 60 seconds</text>
-    </g>
-    <g transform="translate(0 153)">
-      <circle cx="32" r="14" fill="#203c60"/>
-      <text class="number" x="32" y="5" fill="#8ec5ff">2</text>
-      <text class="label" x="59" y="6">Run TinyASR twice</text>
-      <text class="detail" x="59" y="29">English first, then Hindi. Both passes</text>
-      <text class="detail" x="59" y="49">use dish names from your cart and menu.</text>
-    </g>
-    <g transform="translate(0 237)">
-      <circle cx="32" r="14" fill="#203c60"/>
-      <text class="number" x="32" y="5" fill="#8ec5ff">3</text>
-      <text class="label" x="59" y="6">Send both transcripts</text>
-      <text class="detail" x="59" y="29">Genie gets the text and duration.</text>
-      <text class="detail" x="59" y="49">The audio stays on your device.</text>
-    </g>
+  <defs>
+    <linearGradient id="hero" x2="1" y2="0"><stop stop-color="#192f52"/><stop offset="1" stop-color="#142037"/></linearGradient>
+    <linearGradient id="engine" x2="1" y2="1"><stop stop-color="#14263a"/><stop offset="1" stop-color="#1b1c32"/></linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1200" height="1200" rx="24" fill="#0e1219" stroke="none" stroke-width="1.5"/>
+  <g id="voice-note">
+  <rect x="32" y="26" width="1136" height="100" rx="20" fill="url(#hero)" stroke="#365276" stroke-width="1.5"/>
+  <path d="M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M5 11v1a7 7 0 0 0 14 0v-1 M12 19v3 M9 22h6" stroke="#8ec6ff" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(55 41) scale(0.92)"/>
+  <text x="86" y="59" font-size="16" font-weight="700" fill="#8ec6ff" class="cap">TWIGGY GENIE   /   HINGLISH VOICE NOTE</text>
+  <text x="56" y="102" font-size="30" font-weight="650" fill="#f5f8ff">“Jeera Rice hatao aur do Dal Makhani add karo.”</text>
+  <path d="M824 72v8M830 69v14M836 72v8M842 65v22M848 57v38M854 51v50M860 63v26M866 70v12M872 67v18M878 59v34M884 64v24M890 70v12M896 72v8M902 67v18M908 61v30M914 48v56M920 56v40M926 68v16M932 65v22M938 71v10M944 69v14M950 60v32M956 55v42M962 62v28M968 67v18M974 63v26M980 70v12M986 72v8M992 71v10M998 66v20M1004 58v36M1010 52v48M1016 59v34M1022 64v24M1028 70v12M1034 68v16M1040 63v26M1046 68v16M1052 71v10" stroke="#8ec6ff" fill="none" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1141" y="83" font-size="21" font-weight="500" fill="#f5f8ff" class="code" text-anchor="end">0:05</text>
   </g>
-  <g transform="translate(433 1)">
-    <rect width="382" height="306" rx="16" fill="#122421" stroke="#285047"/>
-    <g transform="translate(22 19)" stroke="#80e2c2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M8 2Q9 10 16 11Q9 12 8 20Q7 12 0 11Q7 10 8 2ZM17 0v6m-3-3h6"/></g>
-    <text class="heading" x="59" y="33" fill="#80e2c2">GENIE ON RAILWAY</text>
-    <text x="363" y="33" font-family="monospace" font-size="14" text-anchor="end" fill="#80e2c2">POST /api/chat</text>
-    <path d="M18 55H364M32 83V239" stroke="#285047" stroke-width="1.5"/>
-    <g transform="translate(0 83)">
-      <circle cx="32" r="14" fill="#16473c"/>
-      <text class="number" x="32" y="5" fill="#80e2c2">4</text>
-      <text class="label" x="59" y="6">Make one plan</text>
-      <text class="detail" x="59" y="29">The AI reads both transcripts with your</text>
-      <text class="detail" x="59" y="49">cart, profile and chat history from Neon.</text>
-    </g>
-    <g transform="translate(0 161)">
-      <circle cx="32" r="14" fill="#16473c"/>
-      <text class="number" x="32" y="5" fill="#80e2c2">5</text>
-      <text class="label" x="59" y="6">Check the swap</text>
-      <text class="detail" x="59" y="29">Genie uses MCP to check the menu,</text>
-      <text class="detail" x="59" y="49">your diet, allergens and budget.</text>
-    </g>
-    <g transform="translate(0 239)">
-      <circle cx="32" r="14" fill="#16473c"/>
-      <text class="number" x="32" y="5" fill="#80e2c2">6</text>
-      <text class="label" x="59" y="6">Preview the cart</text>
-      <rect x="59" y="14" width="115" height="24" rx="7" fill="#412932"/>
-      <text class="pill" x="69" y="31" fill="#ffc2be">−1 Jeera Rice</text>
-      <rect x="182" y="14" width="137" height="24" rx="7" fill="#16473c"/>
-      <text class="pill" x="192" y="31" fill="#a3f5d3">+2 Dal Makhani</text>
-    </g>
+  <g id="browser">
+  <path d="M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2 M12 17v4M8 21h8" stroke="#8ec6ff" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(42 149) scale(1.05)"/>
+  <text x="82" y="169" font-size="16" font-weight="700" fill="#8ec6ff" class="cap">ON YOUR DEVICE</text>
+  <path d="M279 162H574M626 162H842" stroke="#344050" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M600 126V188m-6 -6l6 6 6 -6" stroke="#678ebc" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7 10V7a5 5 0 0 1 10 0v3M6 10h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2M12 15v2" stroke="#8ec6ff" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(872 150) scale(0.94)"/>
+  <text x="1159" y="169" font-size="19" font-weight="600" fill="#8ec6ff" text-anchor="end">Audio stays in your browser</text>
+  <rect x="40" y="193" width="348" height="122" rx="18" fill="#181f2a" stroke="#344050" stroke-width="1.5"/>
+  <path d="M214 315V350m-6 -6l6 6 6 -6" stroke="#678ebc" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="426" y="193" width="348" height="122" rx="18" fill="#181f2a" stroke="#344050" stroke-width="1.5"/>
+  <path d="M600 315V350m-6 -6l6 6 6 -6" stroke="#678ebc" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="812" y="193" width="348" height="122" rx="18" fill="#181f2a" stroke="#344050" stroke-width="1.5"/>
+  <path d="M986 315V350m-6 -6l6 6 6 -6" stroke="#678ebc" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3 3H12L22 13L13 22L3 12Z M8.5 8a.7 .7 0 1 1-1.4 0a.7 .7 0 1 1 1.4 0" stroke="#8ec6ff" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(62 210) scale(1.08)"/>
+  <text x="98" y="231" font-size="24" font-weight="650" fill="#f5f8ff">Dish name hints</text>
+  <text x="62" y="265" font-size="20" font-weight="400" fill="#c3cdda">Cart + up to 8 recent dish cards</text>
+  <text x="62" y="292" font-size="19" font-weight="400" fill="#9cacbf">Up to 32 distinct names in total</text>
+  <path d="M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M5 11v1a7 7 0 0 0 14 0v-1 M12 19v3 M9 22h6" stroke="#8ec6ff" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(448 210) scale(1.08)"/>
+  <text x="484" y="231" font-size="24" font-weight="650" fill="#f5f8ff">AudioWorklet</text>
+  <text x="448" y="265" font-size="20" font-weight="400" fill="#c3cdda">16 kHz mono · Float32 PCM</text>
+  <text x="448" y="292" font-size="19" font-weight="400" fill="#9cacbf">One recording, up to 60 seconds</text>
+  <path d="M7 19a5 5 0 0 1-1-10 6.5 6.5 0 0 1 12.5 1A4.5 4.5 0 1 1 19 19H7 M12 9v7m-3-3 3 3 3-3" stroke="#8ec6ff" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(834 210) scale(1.08)"/>
+  <text x="870" y="231" font-size="24" font-weight="650" fill="#f5f8ff">Vercel voice assets</text>
+  <text x="834" y="265" font-size="20" font-weight="400" fill="#c3cdda">Wasm, two packs and Silero VAD</text>
+  <text x="834" y="292" font-size="19" font-weight="400" fill="#9cacbf">~65 MiB · cached when possible</text>
+  <rect x="40" y="354" width="1120" height="191" rx="20" fill="url(#engine)" stroke="#3d597c" stroke-width="1.5"/>
+  <path d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3 M9 9h6v6H9z M2 9h2M2 15h2M20 9h2M20 15h2M9 2v2M15 2v2M9 20v2M15 20v2" stroke="#8ec6ff" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(64 374) scale(1.15)"/>
+  <text x="104" y="396" font-size="24" font-weight="650" fill="#f5f8ff">TinyASR</text>
+  <text x="220" y="395" font-size="20" font-weight="400" fill="#c3cdda">One Web Worker · single-threaded WebAssembly</text>
+  <text x="1136" y="394" font-size="18" font-weight="500" fill="#9cacbf" text-anchor="end">Illustrative excerpts</text>
+  <rect x="64" y="416" width="475" height="107" rx="14" fill="#101b2a" stroke="#3c6594" stroke-width="1.5"/>
+  <rect x="661" y="416" width="475" height="107" rx="14" fill="#1a1a30" stroke="#514d7e" stroke-width="1.5"/>
+  <rect x="85" y="430" width="55" height="30" rx="15" fill="#203c5e" stroke="none" stroke-width="1.5"/>
+  <text x="112.5" y="450.78" font-size="17" font-weight="600" fill="#8ec6ff" text-anchor="middle">EN</text>
+  <text x="155" y="452" font-size="21" font-weight="600" fill="#f5f8ff">1  ·  English pass</text>
+  <text x="518" y="451" font-size="19" font-weight="500" fill="#8ec6ff" class="code" text-anchor="end">voice.en</text>
+  <text x="86" y="497" font-size="26" font-weight="400" fill="#f5f8ff">“… <tspan fill="#a9d6ff" font-weight="700">do</tspan> Dal Makhani add karo.”</text>
+  <rect x="682" y="430" width="55" height="30" rx="15" fill="#353054" stroke="none" stroke-width="1.5"/>
+  <text x="709.5" y="450.78" font-size="17" font-weight="600" fill="#c6b1ff" text-anchor="middle">HI</text>
+  <text x="752" y="452" font-size="21" font-weight="600" fill="#f5f8ff">2  ·  Hindi pass</text>
+  <text x="1115" y="451" font-size="19" font-weight="500" fill="#c6b1ff" class="code" text-anchor="end">voice.hi</text>
+  <text x="683" y="497" font-size="26" font-weight="500" fill="#f5f8ff" class="hi">“… <tspan fill="#c9b5ff" font-weight="700">दो</tspan> दाल मखनी ऐड करो।”</text>
+  <text x="600" y="451" font-size="17" font-weight="600" fill="#c3cdda" text-anchor="middle">Replay</text>
+  <path d="M554 469H645m-6 -6l6 6 -6 6" stroke="#8ec6ff" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="600" y="496" font-size="17" font-weight="600" fill="#c3cdda" text-anchor="middle">same audio</text>
+  <path d="M301 523V557Q301 571 315 571H600" stroke="#678ebc" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M898 523V557Q898 571 884 571H600" stroke="#9785d4" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M600 571V592m-6 -6l6 6 6 -6" stroke="#9eadca" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <path d="M384 238H398Q408 238 408 228V94Q408 84 418 84H429M422 77L429 84L422 91" fill="none" stroke="#609bd5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g id="chat-request">
+  <path d="M40 642H1160" stroke="#506074" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 8"/>
+  <rect x="303" y="596" width="594" height="93" rx="18" fill="#1c2532" stroke="#678399" stroke-width="1.5"/>
+  <path d="M2 10 22 2l-8 20-3-9ZM11 13 22 2" stroke="#8ec6ff" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(471 611) scale(1.05)"/>
+  <text x="514" y="632" font-size="24" font-weight="700" fill="#f5f8ff" class="code">POST /api/chat</text>
+  <text x="600" y="668" font-size="19" font-weight="500" fill="#ccdef5" class="code" text-anchor="middle">voice.en   +   voice.hi   +   voice.durationSec</text>
+  <text x="164" y="626" font-size="19" font-weight="500" fill="#c3cdda" text-anchor="middle">Play or delete the note</text>
+  <text x="164" y="669" font-size="19" font-weight="600" fill="#f5f8ff" text-anchor="middle">Tap Send to continue</text>
+  <text x="1035" y="626" font-size="19" font-weight="500" fill="#c3cdda" text-anchor="middle">No speech detected?</text>
+  <text x="1035" y="669" font-size="19" font-weight="600" fill="#f5f8ff" text-anchor="middle">Send stays disabled</text>
+  <path d="M600 689V757m-6 -6l6 6 6 -6" stroke="#59ac97" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g id="planner">
+  <path d="M4 3h16v7H4zM4 14h16v7H4zM7 6.5h.5M7 17.5h.5" stroke="#69e2be" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(42 706) scale(1.08)"/>
+  <text x="82" y="727" font-size="16" font-weight="700" fill="#69e2be" class="cap">GENIE ON RAILWAY</text>
+  <rect x="40" y="761" width="306" height="139" rx="18" fill="#181f2a" stroke="#344050" stroke-width="1.5"/>
+  <rect x="397" y="761" width="406" height="139" rx="18" fill="#102d2a" stroke="#347365" stroke-width="1.5"/>
+  <rect x="854" y="761" width="306" height="139" rx="18" fill="#2a221e" stroke="#6e5137" stroke-width="1.5"/>
+  <path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0 M4 6v12a8 3 0 0 0 16 0V6 M4 12a8 3 0 0 0 16 0" stroke="#69e2be" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(60 776) scale(1.08)"/>
+  <text x="96" y="797" font-size="24" font-weight="650" fill="#f5f8ff">Neon Postgres</text>
+  <text x="60" y="830" font-size="20" font-weight="400" fill="#c3cdda">Cart, profile and limits</text>
+  <text x="60" y="858" font-size="20" font-weight="400" fill="#c3cdda">Shown dishes, recent chat</text>
+  <text x="60" y="886" font-size="20" font-weight="400" fill="#c3cdda">and conversation summary</text>
+  <path d="M10 4Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 4Z M19 2v6m-3-3h6" stroke="#69e2be" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(418 776) scale(1.08)"/>
+  <text x="454" y="797" font-size="24" font-weight="650" fill="#f5f8ff">One LLM planning call</text>
+  <text x="418" y="830" font-size="20" font-weight="400" fill="#c3cdda">Read both transcripts as one request.</text>
+  <text x="418" y="858" font-size="20" font-weight="400" fill="#c3cdda">“do” and “दो” mean two portions.</text>
+  <text x="418" y="886" font-size="19" font-weight="400" fill="#90cdbb">No separate call to merge text.</text>
+  <path d="M5 3h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-6 4V5a2 2 0 0 1 2-2 M10 8a2 2 0 1 1 3 2l-1 1v.5M12 14h.1" stroke="#ffcb86" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(874 776) scale(1.08)"/>
+  <text x="910" y="797" font-size="24" font-weight="650" fill="#f5f8ff">If unclear</text>
+  <text x="874" y="830" font-size="20" font-weight="600" fill="#f5f8ff">“Which Dal Makhani?”</text>
+  <text x="874" y="858" font-size="20" font-weight="400" fill="#c3cdda">Ask once and wait.</text>
+  <text x="874" y="886" font-size="20" font-weight="400" fill="#c3cdda">Keep the cart unchanged.</text>
+  <path d="M346 830H392m-6 -6l6 6 -6 6" stroke="#59ac97" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M803 830H849m-6 -6l6 6 -6 6" stroke="#ffcb86" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M600 900V914Q600 925 589 925H225Q214 925 214 936V949m-6 -6 6 6 6-6" stroke="#59ac97" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="633" y="933" font-size="19" font-weight="600" fill="#69e2be">Clear request · MCP tools run in order</text>
+  </g>
+  <g id="commerce">
+  <rect x="40" y="954" width="348" height="119" rx="18" fill="#181f2a" stroke="#344050" stroke-width="1.5"/>
+  <rect x="426" y="954" width="348" height="119" rx="18" fill="#181f2a" stroke="#344050" stroke-width="1.5"/>
+  <rect x="812" y="954" width="348" height="119" rx="18" fill="#181f2a" stroke="#344050" stroke-width="1.5"/>
+  <path d="M388 1013H421m-6 -6l6 6 -6 6" stroke="#59ac97" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M774 1013H807m-6 -6l6 6 -6 6" stroke="#59ac97" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="62" y="990" font-size="23" font-weight="600" fill="#69e2be" class="code">get_menu</text>
+  <text x="62" y="1024" font-size="20" font-weight="400" fill="#c3cdda">Check diet, allergens and</text>
+  <text x="62" y="1052" font-size="20" font-weight="400" fill="#c3cdda">limits at the cart’s restaurant.</text>
+  <text x="448" y="990" font-size="23" font-weight="600" fill="#69e2be" class="code">set_cart_items</text>
+  <text x="448" y="1024" font-size="20" font-weight="400" fill="#c3cdda">Apply both changes together.</text>
+  <rect x="447" y="1033" width="130" height="30" rx="15" fill="#412832" stroke="none" stroke-width="1.5"/>
+  <text x="512" y="1053.78" font-size="17" font-weight="600" fill="#ffc0c6" text-anchor="middle">−1 Jeera Rice</text>
+  <rect x="586" y="1033" width="164" height="30" rx="15" fill="#194438" stroke="none" stroke-width="1.5"/>
+  <text x="668" y="1053.78" font-size="17" font-weight="600" fill="#9cebd2" text-anchor="middle">+2 Dal Makhani</text>
+  <text x="834" y="990" font-size="23" font-weight="600" fill="#69e2be" class="code">preview_order</text>
+  <text x="834" y="1024" font-size="22" font-weight="650" fill="#f5f8ff">2 × ₹272 = ₹544</text>
+  <text x="834" y="1052" font-size="20" font-weight="400" fill="#c3cdda">Show the address and ETA.</text>
+  <path d="M986 1073V1101m-6 -6l6 6 6 -6" stroke="#59ac97" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="40" y="1106" width="1120" height="73" rx="16" fill="#14231f" stroke="#315347" stroke-width="1.5"/>
+  <path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6" stroke="#69e2be" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" transform="translate(62 1123) scale(1.55)"/>
+  <text x="118" y="1137" font-size="22" font-weight="650" fill="#f5f8ff">Type “yes” or tap Confirm to place the order.</text>
+  <text x="118" y="1165" font-size="19" font-weight="400" fill="#c3cdda">Confirm again above ₹2,000 or your default budget. Voice cannot approve checkout.</text>
+  <rect x="936" y="1124" width="195" height="38" rx="19" fill="#1e4138" stroke="none" stroke-width="1.5"/>
+  <text x="1033.5" y="1150.14" font-size="21" font-weight="500" fill="#69e2be" class="code" text-anchor="middle">place_order</text>
+  </g>
 </svg>

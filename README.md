@@ -19,10 +19,9 @@ When you tap **Send**, Genie receives both transcripts and the duration. The [ex
 
 ### How a voice note becomes a cart edit
 
-<picture>
-  <source media="(max-width: 720px)" srcset="docs/voice-flow-mobile.svg">
-  <img src="docs/voice-flow.svg" alt="TinyASR transcribes the same voice note in English and Hindi on your device. Only text and duration go to Genie, which checks the request against the menu and your preferences, then previews the cart for your approval.">
-</picture>
+[Open the full-size diagram (4,800 × 4,800)](https://raw.githubusercontent.com/sourish-24/Twiggy-genie-agent/main/docs/voice-flow.png) · [Zoomable SVG](https://raw.githubusercontent.com/sourish-24/Twiggy-genie-agent/main/docs/voice-flow.svg)
+
+[![TinyASR reads the same recording in English and Hindi on your device. Genie uses both transcripts and your cart to interpret “do” as two portions of Dal Makhani, checks the menu, replaces the Jeera Rice and waits for you to confirm the order.](docs/voice-flow.png)](https://raw.githubusercontent.com/sourish-24/Twiggy-genie-agent/main/docs/voice-flow.png)
 
 **Checkout stays manual.** Review the preview and type “yes” or use the confirmation button. Voice cannot place or cancel an order. Genie asks again above ₹2,000 or your default budget.
 
