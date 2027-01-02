@@ -1,8 +1,8 @@
 # How Twiggy handles an order
 
-[Interactive request diagrams](TWIGGY_FLOW.html) · [Printable swap](TWIGGY_FLOW.pdf) · [Image](TWIGGY_FLOW.png) · [Current test results](README.md#latest-evaluation--30-december-2026)
+[Voice request diagram](TwiggyGenie.png) · [Current test results](README.md#latest-evaluation--30-december-2026)
 
-Open the downloaded HTML in a browser to switch between requests. The PDF and image show the verified Jeera Rice replacement. The diagram below describes the production topology for the current source. The [release checklist](IMPLEMENTATION_PLAN.md#delivery-tracker) distinguishes hosted checks from local planner tests.
+The voice request diagram shows how Genie replaces Jeera Rice with two portions of Dal Makhani. The diagram below shows how the deployed services connect. The [release checklist](IMPLEMENTATION_PLAN.md#delivery-tracker) distinguishes hosted checks from local planner tests.
 
 ```mermaid
 flowchart LR

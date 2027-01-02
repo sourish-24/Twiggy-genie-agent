@@ -19,9 +19,9 @@ When you tap **Send**, Genie receives both transcripts and the duration. The [ex
 
 ### How a voice note becomes a cart edit
 
-[Open the full-size diagram (4,800 × 4,800)](https://raw.githubusercontent.com/sourish-24/Twiggy-genie-agent/main/docs/voice-flow.png) · [Zoomable SVG](https://raw.githubusercontent.com/sourish-24/Twiggy-genie-agent/main/docs/voice-flow.svg)
+[Open the full-size diagram](https://raw.githubusercontent.com/sourish-24/Twiggy-genie-agent/main/TwiggyGenie.png)
 
-[![TinyASR reads the same recording in English and Hindi on your device. Genie uses both transcripts and your cart to interpret “do” as two portions of Dal Makhani, checks the menu, replaces the Jeera Rice and waits for you to confirm the order.](docs/voice-flow.png)](https://raw.githubusercontent.com/sourish-24/Twiggy-genie-agent/main/docs/voice-flow.png)
+[![TinyASR transcribes a Hinglish voice note in English and Hindi. Genie uses both transcripts and the cart to replace Jeera Rice with two portions of Dal Makhani, then previews the order.](TwiggyGenie.png)](https://raw.githubusercontent.com/sourish-24/Twiggy-genie-agent/main/TwiggyGenie.png)
 
 **Checkout stays manual.** Review the preview and type “yes” or use the confirmation button. Voice cannot place or cancel an order. Genie asks again above ₹2,000 or your default budget.
 
@@ -55,7 +55,7 @@ For a free-form request, the first model call sees the message, recent conversat
 
 An unavailable ₹999 variant left the rice untouched. A choice between two rice lines paused the edit, and “#2” completed it. Replaying the same turn kept the two portions. The latest checklist survived a mobile reload. **Clear chat** removed it and kept the cart. If I say “make it two” with multiple cart lines, Genie asks which one and saves the requested quantity for my reply. Exact controls such as “yes” and “show more” run in code. A limited parser can handle simple requests without a model.
 
-[Follow the request diagram](TWIGGY_FLOW.pdf) · [Open the interactive diagrams locally](TWIGGY_FLOW.html)
+[See the voice request diagram](#how-a-voice-note-becomes-a-cart-edit)
 
 ## Feature status
 
